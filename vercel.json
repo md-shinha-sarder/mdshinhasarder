@@ -15,7 +15,7 @@
       "destination": "https://res.cloudinary.com/borle8go/image/upload/f_auto,q_auto/:path*"
     },
     {
-      "source": "/((?!assets/|images/|media/|p/|api/|sitemap|rss|atom|robots|favicon|_next).*)",
+      "source": "/((?!assets/|images/|media/|p/|api/|sitemap|rss|atom|robots|favicon).*)",
       "destination": "/index.html"
     }
   ],

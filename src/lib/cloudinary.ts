@@ -7,17 +7,12 @@
 
 export const CLOUDINARY_CONFIG = {
   cloudName:
-    (typeof process !== "undefined" && process.env?.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME) ||
     (typeof import.meta !== "undefined" && (import.meta as any).env?.VITE_CLOUDINARY_CLOUD_NAME) ||
     "borle8go",
   apiKey:
-    (typeof process !== "undefined" && process.env?.NEXT_PUBLIC_CLOUDINARY_API_KEY) ||
     (typeof import.meta !== "undefined" && (import.meta as any).env?.VITE_CLOUDINARY_API_KEY) ||
     "936238538312159",
-  apiSecret:
-    (typeof process !== "undefined" && process.env?.CLOUDINARY_API_SECRET) ||
-    (typeof import.meta !== "undefined" && (import.meta as any).env?.VITE_CLOUDINARY_API_SECRET) ||
-    "IgcHwgXierQw1vrKdZvLXaRjUcY",
+  apiSecret: (typeof process !== "undefined" && process.env?.CLOUDINARY_API_SECRET) || "",
   canonicalDomain: "https://mdshinhasarder.com",
 };
 
