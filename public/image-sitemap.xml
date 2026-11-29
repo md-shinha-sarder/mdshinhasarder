@@ -4,7 +4,7 @@
         xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://mdshinhasarder.com/</loc>
-    <lastmod>2026-10-25</lastmod>
+    <lastmod>2026-11-29</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
     <image:image>
@@ -241,13 +241,13 @@
   </url>
   <url>
     <loc>https://mdshinhasarder.com/posts</loc>
-    <lastmod>2026-10-25</lastmod>
+    <lastmod>2026-11-29</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://mdshinhasarder.com/books</loc>
-    <lastmod>2026-10-25</lastmod>
+    <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
     <image:image>
@@ -407,7 +407,7 @@
   </url>
   <url>
     <loc>https://mdshinhasarder.com/songs</loc>
-    <lastmod>2026-10-25</lastmod>
+    <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
     <image:image>
@@ -560,7 +560,7 @@
   </url>
   <url>
     <loc>https://mdshinhasarder.com/gallery</loc>
-    <lastmod>2026-10-25</lastmod>
+    <lastmod>2026-11-29</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
     <image:image>
@@ -900,9 +900,30 @@
       <image:license>https://mdshinhasarder.com/copyright</image:license>
     </image:image>
     <image:image>
-      <image:loc>https://hpnndbmyibbgrlskskyt.supabase.co/storage/v1/object/public/media/5dcbc059-e8e4-4b4b-abea-62dc1603cfe0/1792853405049-MD.-Shinha-Sarder.png</image:loc>
+      <image:loc>https://mdshinhasarder.com/profile.webp</image:loc>
+      <image:title>Aguner Moton Song by MD. Shinha Sarder — Featured Image | MD. Shinha Sarder</image:title>
+      <image:caption>Official release and overview of the new song Aguner Moton by musical artist and entrepreneur MD. Shinha Sarder.. Official article and publication by MD. Shinha Sarder.</image:caption>
+      <image:geo_location>Khulna, Bangladesh</image:geo_location>
+      <image:license>https://mdshinhasarder.com/copyright</image:license>
+    </image:image>
+    <image:image>
+      <image:loc>https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEh4hQ65EwQO_5vQ1WqXF1b7iQ65EwQO/s320/classroom.jpg</image:loc>
+      <image:title>MD. Shinha Sarder Expands Practical Learning Through University Fieldwork and Technology Development — Featured Image | MD. Shinha Sarder</image:title>
+      <image:caption>MD. Shinha Sarder continues to expand his practical learning through hands-on university fieldwork and technology application.. Official article and publication by MD. Shinha Sarder.</image:caption>
+      <image:geo_location>Khulna, Bangladesh</image:geo_location>
+      <image:license>https://mdshinhasarder.com/copyright</image:license>
+    </image:image>
+    <image:image>
+      <image:loc>https://mdshinhasarder.com/images/md-shinha-sarder-highlights-the-journey-from-coding-to-success.png</image:loc>
       <image:title>MD. Shinha Sarder Highlights the Journey from Coding to Success Through IT Company Development — Featured Image | MD. Shinha Sarder</image:title>
       <image:caption>In a technology-driven world where software development and digital innovation continue to shape the future, MD. Shinha Sarder is highlighting the importance of continuous learning, practical experience, teamwork, and dedication through a developer-themed visual showcasing professional life in an IT company.. Official article and publication by MD. Shinha Sarder.</image:caption>
+      <image:geo_location>Khulna, Bangladesh</image:geo_location>
+      <image:license>https://mdshinhasarder.com/copyright</image:license>
+    </image:image>
+    <image:image>
+      <image:loc>https://res.cloudinary.com/borle8go/image/upload/f_auto,q_auto/img-20251116-wa0007</image:loc>
+      <image:title>MD. Shinha Sarder Builds His Path Toward Success in Entrepreneurship and Technology Development — Featured Image | MD. Shinha Sarder</image:title>
+      <image:caption>MD. Shinha Sarder is developing his professional journey at the intersection of entrepreneurship, software development, and digital innovation. Known for his ambitions in the technology sector, he is working to strengthe. Official article and publication by MD. Shinha Sarder.</image:caption>
       <image:geo_location>Khulna, Bangladesh</image:geo_location>
       <image:license>https://mdshinhasarder.com/copyright</image:license>
     </image:image>
@@ -1126,6 +1147,17 @@ Globalpedia aims to become the premier digital encyclopedia, surpassing traditio
       <image:loc>https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEg0sHSQbW8IS5sEiNaC7Z0E5bXEkKWorGRySowj7D6DRlejQLXIvq_q-2rHUC9g_dnW3v9PkZnsSRejQKeD6LcddXqVROYxiPuUbMSDC3x_ZL5PhrbpHttqrsfkTwYyxnppOjQQVx_XoU67VNLpR34W92YGIvq3D-PPzIAkRbO0moUerRDObs6BOOi57JeF/s0/download.jpg</image:loc>
       <image:title>MD. Shinha Sarder - Biography WiKi (Photo 1) — MD. Shinha Sarder</image:title>
       <image:caption>Editorial photo published in &quot;MD. Shinha Sarder - Biography WiKi&quot; by MD. Shinha Sarder.</image:caption>
+      <image:geo_location>Khulna, Bangladesh</image:geo_location>
+      <image:license>https://mdshinhasarder.com/copyright</image:license>
+    </image:image>
+    <image:image>
+      <image:loc>https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgXCp5Sc92L7v5ES_tp9K005TVvB0_ICHvuWlM-fZ0lwi95Hs3Qh8p9NpWlHTIjggQYqZ90Py_HqrF4joxBACHbKYbpJXdk5MyMZUR-fXzCLy9kqwoNnRcqPwthmWxZQf2-YQml0Rj2Huds3x3ntfz1j4jr62twy7CVfKGlo48o3ggGrG82vn40_luAHjuh/s0/1000022805.png</image:loc>
+      <image:title>MD. Shinha Sarder - Biography — Featured Image | MD. Shinha Sarder</image:title>
+      <image:caption>(self.SWG_BASIC = self.SWG_BASIC || []).push( basicSubscriptions =&gt; {
+    basicSubscriptions.init({
+      type: &quot;NewsArticle&quot;,
+      isPartOfType: [&quot;Product&quot;],
+      isPartOfProductId: &quot;CAowrcq9DA:openaccess&quot;,. Official article and publication by MD. Shinha Sarder.</image:caption>
       <image:geo_location>Khulna, Bangladesh</image:geo_location>
       <image:license>https://mdshinhasarder.com/copyright</image:license>
     </image:image>
@@ -1868,7 +1900,7 @@ Globalpedia aims to become the premier digital encyclopedia, surpassing traditio
   </url>
   <url>
     <loc>https://mdshinhasarder.com/biography</loc>
-    <lastmod>2026-10-25</lastmod>
+    <lastmod>2026-11-29</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
     <image:image>
@@ -1895,7 +1927,7 @@ Globalpedia aims to become the premier digital encyclopedia, surpassing traditio
   </url>
   <url>
     <loc>https://mdshinhasarder.com/projects</loc>
-    <lastmod>2026-10-25</lastmod>
+    <lastmod>2026-11-29</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -1908,7 +1940,7 @@ Globalpedia aims to become the premier digital encyclopedia, surpassing traditio
   </url>
   <url>
     <loc>https://mdshinhasarder.com/publications</loc>
-    <lastmod>2026-10-25</lastmod>
+    <lastmod>2026-11-29</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -1921,67 +1953,67 @@ Globalpedia aims to become the premier digital encyclopedia, surpassing traditio
   </url>
   <url>
     <loc>https://mdshinhasarder.com/skills</loc>
-    <lastmod>2026-10-25</lastmod>
+    <lastmod>2026-11-29</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://mdshinhasarder.com/p/gallery.html</loc>
-    <lastmod>2026-10-25</lastmod>
+    <lastmod>2026-11-29</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://mdshinhasarder.com/p/biography.html</loc>
-    <lastmod>2026-10-25</lastmod>
+    <lastmod>2026-11-29</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://mdshinhasarder.com/p/books.html</loc>
-    <lastmod>2026-10-25</lastmod>
+    <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://mdshinhasarder.com/p/songs.html</loc>
-    <lastmod>2026-10-25</lastmod>
+    <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://mdshinhasarder.com/p/publication.html</loc>
-    <lastmod>2026-10-25</lastmod>
+    <lastmod>2026-11-29</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://mdshinhasarder.com/p/publications.html</loc>
-    <lastmod>2026-10-25</lastmod>
+    <lastmod>2026-11-29</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://mdshinhasarder.com/p/skills.html</loc>
-    <lastmod>2026-10-25</lastmod>
+    <lastmod>2026-11-29</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://mdshinhasarder.com/p/projects.html</loc>
-    <lastmod>2026-10-25</lastmod>
+    <lastmod>2026-11-29</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://mdshinhasarder.com/#about</loc>
-    <lastmod>2026-10-25</lastmod>
+    <lastmod>2026-11-29</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://mdshinhasarder.com/#videos</loc>
-    <lastmod>2026-10-25</lastmod>
+    <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -2071,15 +2103,41 @@ Globalpedia aims to become the premier digital encyclopedia, surpassing traditio
   </url>
   <url>
     <loc>https://mdshinhasarder.com/#reels</loc>
-    <lastmod>2026-10-25</lastmod>
+    <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://mdshinhasarder.com/#contact</loc>
-    <lastmod>2026-10-25</lastmod>
+    <lastmod>2026-11-29</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://mdshinhasarder.com/post/aguner-moton-song-by-md-shinha-sarder</loc>
+    <lastmod>2026-11-11</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://mdshinhasarder.com/profile.webp</image:loc>
+      <image:title>Aguner Moton Song by MD. Shinha Sarder — Featured Image | MD. Shinha Sarder</image:title>
+      <image:caption>Official release and overview of the new song Aguner Moton by musical artist and entrepreneur MD. Shinha Sarder.. Official article and publication by MD. Shinha Sarder.</image:caption>
+      <image:geo_location>Khulna, Bangladesh</image:geo_location>
+      <image:license>https://mdshinhasarder.com/copyright</image:license>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://mdshinhasarder.com/post/md-shinha-sarder-expands-practical-learning-through-university-fieldwork-and-technology</loc>
+    <lastmod>2026-10-31</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEh4hQ65EwQO_5vQ1WqXF1b7iQ65EwQO/s320/classroom.jpg</image:loc>
+      <image:title>MD. Shinha Sarder Expands Practical Learning Through University Fieldwork and Technology Development — Featured Image | MD. Shinha Sarder</image:title>
+      <image:caption>MD. Shinha Sarder continues to expand his practical learning through hands-on university fieldwork and technology application.. Official article and publication by MD. Shinha Sarder.</image:caption>
+      <image:geo_location>Khulna, Bangladesh</image:geo_location>
+      <image:license>https://mdshinhasarder.com/copyright</image:license>
+    </image:image>
   </url>
   <url>
     <loc>https://mdshinhasarder.com/post/md-shinha-sarder-highlights-the-journey-from-coding-to-success-through-it-company-development</loc>
@@ -2087,7 +2145,7 @@ Globalpedia aims to become the premier digital encyclopedia, surpassing traditio
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <image:image>
-      <image:loc>https://hpnndbmyibbgrlskskyt.supabase.co/storage/v1/object/public/media/5dcbc059-e8e4-4b4b-abea-62dc1603cfe0/1792853405049-MD.-Shinha-Sarder.png</image:loc>
+      <image:loc>https://mdshinhasarder.com/images/md-shinha-sarder-highlights-the-journey-from-coding-to-success.png</image:loc>
       <image:title>MD. Shinha Sarder Highlights the Journey from Coding to Success Through IT Company Development — Featured Image | MD. Shinha Sarder</image:title>
       <image:caption>In a technology-driven world where software development and digital innovation continue to shape the future, MD. Shinha Sarder is highlighting the importance of continuous learning, practical experience, teamwork, and dedication through a developer-themed visual showcasing professional life in an IT company.. Official article and publication by MD. Shinha Sarder.</image:caption>
       <image:geo_location>Khulna, Bangladesh</image:geo_location>
@@ -2095,7 +2153,20 @@ Globalpedia aims to become the premier digital encyclopedia, surpassing traditio
     </image:image>
   </url>
   <url>
-    <loc>https://mdshinhasarder.com/post/md-shinha-sarder-presents-modern-linux</loc>
+    <loc>https://mdshinhasarder.com/post/md-shinha-sarder-builds-his-path-toward-success-in-entrepreneurship-and-technology-development</loc>
+    <lastmod>2026-10-26</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://res.cloudinary.com/borle8go/image/upload/f_auto,q_auto/img-20251116-wa0007</image:loc>
+      <image:title>MD. Shinha Sarder Builds His Path Toward Success in Entrepreneurship and Technology Development — Featured Image | MD. Shinha Sarder</image:title>
+      <image:caption>MD. Shinha Sarder is developing his professional journey at the intersection of entrepreneurship, software development, and digital innovation. Known for his ambitions in the technology sector, he is working to strengthe. Official article and publication by MD. Shinha Sarder.</image:caption>
+      <image:geo_location>Khulna, Bangladesh</image:geo_location>
+      <image:license>https://mdshinhasarder.com/copyright</image:license>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://mdshinhasarder.com/post/md-shinha-sarder-presents-a-modern-linux-themed-tech-lifestyle</loc>
     <lastmod>2026-10-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -2108,7 +2179,7 @@ Globalpedia aims to become the premier digital encyclopedia, surpassing traditio
     </image:image>
   </url>
   <url>
-    <loc>https://mdshinhasarder.com/post/md-shinha-sarders-1980-inspired-photo</loc>
+    <loc>https://mdshinhasarder.com/post/md-shinha-sarders-1980-inspired-photo-creates-online</loc>
     <lastmod>2026-09-09</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -2128,7 +2199,7 @@ Globalpedia aims to become the premier digital encyclopedia, surpassing traditio
     </image:image>
   </url>
   <url>
-    <loc>https://mdshinhasarder.com/post/md-shinha-sarder-start-use-on-fedora</loc>
+    <loc>https://mdshinhasarder.com/post/md-shinha-sarder-start-use-on-fedora-linux-for-advanced-development</loc>
     <lastmod>2026-08-31</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -2148,7 +2219,7 @@ Globalpedia aims to become the premier digital encyclopedia, surpassing traditio
     </image:image>
   </url>
   <url>
-    <loc>https://mdshinhasarder.com/post/md-shinha-sarder-exposes-2026-youtube</loc>
+    <loc>https://mdshinhasarder.com/post/md-shinha-sarder-exposes-the-2026-youtube-ai-video-crisis</loc>
     <lastmod>2026-08-08</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -2168,7 +2239,7 @@ Globalpedia aims to become the premier digital encyclopedia, surpassing traditio
     </image:image>
   </url>
   <url>
-    <loc>https://mdshinhasarder.com/post/md-shinha-sarder-celebrates-eid-ul-adha</loc>
+    <loc>https://mdshinhasarder.com/post/md-shinha-sarder-celebrates-eid-ul-adha-2026-with-heartfelt-wishes-and-stunning-eid-poster</loc>
     <lastmod>2026-05-28</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -2181,7 +2252,7 @@ Globalpedia aims to become the premier digital encyclopedia, surpassing traditio
     </image:image>
   </url>
   <url>
-    <loc>https://mdshinhasarder.com/post/coming-eid-ul-adha-2026-celebration-by</loc>
+    <loc>https://mdshinhasarder.com/post/coming-eid-ul-adha-2026-celebration-by-md-shinha-sarder-on-eid-mubarak-wishes</loc>
     <lastmod>2026-05-28</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -2201,7 +2272,7 @@ Globalpedia aims to become the premier digital encyclopedia, surpassing traditio
     </image:image>
   </url>
   <url>
-    <loc>https://mdshinhasarder.com/post/md-shinha-sarder-supports-brazil-for</loc>
+    <loc>https://mdshinhasarder.com/post/md-shinha-sarder-supports-brazil-for-fifa-world-cup-2026-on-ultimate-football-passion-world-cup-excitement</loc>
     <lastmod>2026-05-18</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -2221,7 +2292,7 @@ Globalpedia aims to become the premier digital encyclopedia, surpassing traditio
     </image:image>
   </url>
   <url>
-    <loc>https://mdshinhasarder.com/post/md-shinha-sarder-enjoys-friendly-class</loc>
+    <loc>https://mdshinhasarder.com/post/md-shinha-sarder-enjoys-friendly-class-break-time-with-hanif-sheikh-in-nutbk-campus</loc>
     <lastmod>2026-05-18</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -2241,7 +2312,7 @@ Globalpedia aims to become the premier digital encyclopedia, surpassing traditio
     </image:image>
   </url>
   <url>
-    <loc>https://mdshinhasarder.com/post/md-shinha-sarder-official-website-build</loc>
+    <loc>https://mdshinhasarder.com/post/md-shinha-sarder-official-website-build-by-blogger-and-review-seo-analysis</loc>
     <lastmod>2026-05-13</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -2254,7 +2325,7 @@ Globalpedia aims to become the premier digital encyclopedia, surpassing traditio
     </image:image>
   </url>
   <url>
-    <loc>https://mdshinhasarder.com/post/python-programming-analysis-explained</loc>
+    <loc>https://mdshinhasarder.com/post/python-programming-analysis-and-review-explained-by-developer-md-shinha-sarder</loc>
     <lastmod>2026-05-13</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -2267,7 +2338,7 @@ Globalpedia aims to become the premier digital encyclopedia, surpassing traditio
     </image:image>
   </url>
   <url>
-    <loc>https://mdshinhasarder.com/post/python-easily-through-youtube-shorts-by</loc>
+    <loc>https://mdshinhasarder.com/post/python-easily-through-youtube-shorts-by-md-shinha-sarder</loc>
     <lastmod>2026-05-13</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -2287,7 +2358,7 @@ Globalpedia aims to become the premier digital encyclopedia, surpassing traditio
     </image:image>
   </url>
   <url>
-    <loc>https://mdshinhasarder.com/post/crayon-style-photo-editing-guide-2026</loc>
+    <loc>https://mdshinhasarder.com/post/crayon-style-photo-editing-guide-2026-create-cute-hand-drawn-images-by-md-shinha-sarder</loc>
     <lastmod>2026-05-05</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -2300,7 +2371,7 @@ Globalpedia aims to become the premier digital encyclopedia, surpassing traditio
     </image:image>
   </url>
   <url>
-    <loc>https://mdshinhasarder.com/post/may-day-2026-message-by-md-shinha</loc>
+    <loc>https://mdshinhasarder.com/post/may-day-2026-message-by-md-shinha-sarder-honoring-workers-and-driving-entrepreneurial-growth</loc>
     <lastmod>2026-05-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -2313,7 +2384,7 @@ Globalpedia aims to become the premier digital encyclopedia, surpassing traditio
     </image:image>
   </url>
   <url>
-    <loc>https://mdshinhasarder.com/post/md-sinha-sarder-as-entrepreneur-digital</loc>
+    <loc>https://mdshinhasarder.com/post/md-sinha-sarder-as-an-entrepreneur-digital-art-is-redefining-pohela-boishakh-greetings-for-1433</loc>
     <lastmod>2026-04-17</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -2326,7 +2397,7 @@ Globalpedia aims to become the premier digital encyclopedia, surpassing traditio
     </image:image>
   </url>
   <url>
-    <loc>https://mdshinhasarder.com/post/create-wi-fi-track-using-python-code-by</loc>
+    <loc>https://mdshinhasarder.com/post/create-wi-fi-track-using-python-code-by-md-shinha-sarder</loc>
     <lastmod>2026-04-17</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -2339,7 +2410,7 @@ Globalpedia aims to become the premier digital encyclopedia, surpassing traditio
     </image:image>
   </url>
   <url>
-    <loc>https://mdshinhasarder.com/post/free-all-programing-code-learn</loc>
+    <loc>https://mdshinhasarder.com/post/the-best-ways-to-learn-code-inspired-by-md-shinha-sarder</loc>
     <lastmod>2026-04-17</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -2352,7 +2423,7 @@ Globalpedia aims to become the premier digital encyclopedia, surpassing traditio
     </image:image>
   </url>
   <url>
-    <loc>https://mdshinhasarder.com/post/wiki-page-globalpedia-project-by-md</loc>
+    <loc>https://mdshinhasarder.com/post/wiki-page-globalpedia-project-by-md-shinha-sarder</loc>
     <lastmod>2026-04-17</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -2373,7 +2444,7 @@ Globalpedia aims to become the premier digital encyclopedia, surpassing traditio
     </image:image>
   </url>
   <url>
-    <loc>https://mdshinhasarder.com/post/biostar-tv-world-project-by-md-shinha</loc>
+    <loc>https://mdshinhasarder.com/post/biostar-tv-world-project-by-md-shinha-sarder</loc>
     <lastmod>2026-04-17</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -2387,7 +2458,7 @@ Globalpedia aims to become the premier digital encyclopedia, surpassing traditio
     </image:image>
   </url>
   <url>
-    <loc>https://mdshinhasarder.com/post/bangladeshi-developer-md-shinha-sarder</loc>
+    <loc>https://mdshinhasarder.com/post/bangladeshi-developer-md-shinha-sarder-unveils-biostar-tv-world</loc>
     <lastmod>2026-04-17</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -2407,7 +2478,7 @@ Globalpedia aims to become the premier digital encyclopedia, surpassing traditio
     </image:image>
   </url>
   <url>
-    <loc>https://mdshinhasarder.com/post/md-shinha-sarder-is-developer-of</loc>
+    <loc>https://mdshinhasarder.com/post/md-shinha-sarder-is-a-developer-of-biostar-tv-world-and-rising-digital-streaming-innovator</loc>
     <lastmod>2026-04-17</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -2420,7 +2491,7 @@ Globalpedia aims to become the premier digital encyclopedia, surpassing traditio
     </image:image>
   </url>
   <url>
-    <loc>https://mdshinhasarder.com/post/md-shinha-sarder-biography</loc>
+    <loc>https://mdshinhasarder.com/post/md-shinha-sarder-biography-wiki</loc>
     <lastmod>2026-04-17</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -2444,7 +2515,24 @@ Globalpedia aims to become the premier digital encyclopedia, surpassing traditio
     </image:image>
   </url>
   <url>
-    <loc>https://mdshinhasarder.com/post/md-shinha-sarder-inspiring-entrepreneur</loc>
+    <loc>https://mdshinhasarder.com/post/md-shinha-sarder-biography</loc>
+    <lastmod>2026-04-17</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgXCp5Sc92L7v5ES_tp9K005TVvB0_ICHvuWlM-fZ0lwi95Hs3Qh8p9NpWlHTIjggQYqZ90Py_HqrF4joxBACHbKYbpJXdk5MyMZUR-fXzCLy9kqwoNnRcqPwthmWxZQf2-YQml0Rj2Huds3x3ntfz1j4jr62twy7CVfKGlo48o3ggGrG82vn40_luAHjuh/s0/1000022805.png</image:loc>
+      <image:title>MD. Shinha Sarder - Biography — Featured Image | MD. Shinha Sarder</image:title>
+      <image:caption>(self.SWG_BASIC = self.SWG_BASIC || []).push( basicSubscriptions =&gt; {
+    basicSubscriptions.init({
+      type: &quot;NewsArticle&quot;,
+      isPartOfType: [&quot;Product&quot;],
+      isPartOfProductId: &quot;CAowrcq9DA:openaccess&quot;,. Official article and publication by MD. Shinha Sarder.</image:caption>
+      <image:geo_location>Khulna, Bangladesh</image:geo_location>
+      <image:license>https://mdshinhasarder.com/copyright</image:license>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://mdshinhasarder.com/post/md-shinha-sarder-an-inspiring-entrepreneur-journey</loc>
     <lastmod>2026-04-17</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -2478,7 +2566,7 @@ Globalpedia aims to become the premier digital encyclopedia, surpassing traditio
     </image:image>
   </url>
   <url>
-    <loc>https://mdshinhasarder.com/post/chess-game-project-report-review-on</loc>
+    <loc>https://mdshinhasarder.com/post/chess-game-project-report-review-on-google-for-md-shinha-sarder</loc>
     <lastmod>2026-04-17</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -2491,7 +2579,7 @@ Globalpedia aims to become the premier digital encyclopedia, surpassing traditio
     </image:image>
   </url>
   <url>
-    <loc>https://mdshinhasarder.com/post/md-shinha-sarder-visionary-entrepreneur</loc>
+    <loc>https://mdshinhasarder.com/post/md-shinha-sarder-the-visionary-entrepreneur-redefining-innovation-and-opportunity</loc>
     <lastmod>2026-04-17</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -2609,7 +2697,7 @@ Globalpedia aims to become the premier digital encyclopedia, surpassing traditio
     </image:image>
   </url>
   <url>
-    <loc>https://mdshinhasarder.com/post/md-shinha-sarder-rising-star-as</loc>
+    <loc>https://mdshinhasarder.com/post/md-shinha-sarder-a-rising-star-as-entrepreneur-musical-artist-and-author</loc>
     <lastmod>2026-04-17</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -2689,7 +2777,7 @@ Globalpedia aims to become the premier digital encyclopedia, surpassing traditio
     </image:image>
   </url>
   <url>
-    <loc>https://mdshinhasarder.com/post/mdshinha-sarder-khulnas-emerging</loc>
+    <loc>https://mdshinhasarder.com/post/md-shinha-sarder-khulnas-emerging-multitalented-musical-artist-and-digital-creator</loc>
     <lastmod>2026-04-17</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -2723,7 +2811,7 @@ Globalpedia aims to become the premier digital encyclopedia, surpassing traditio
     </image:image>
   </url>
   <url>
-    <loc>https://mdshinhasarder.com/post/university-life-review-on-google-for-md</loc>
+    <loc>https://mdshinhasarder.com/post/university-life-review-on-google-for-md-shinha-sarder</loc>
     <lastmod>2026-04-17</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -2757,7 +2845,7 @@ Globalpedia aims to become the premier digital encyclopedia, surpassing traditio
     </image:image>
   </url>
   <url>
-    <loc>https://mdshinhasarder.com/post/exploring-academic-journey-of-md-shinha</loc>
+    <loc>https://mdshinhasarder.com/post/exploring-the-academic-journey-of-md-shinha-sarder</loc>
     <lastmod>2026-04-17</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -2805,7 +2893,7 @@ Globalpedia aims to become the premier digital encyclopedia, surpassing traditio
     </image:image>
   </url>
   <url>
-    <loc>https://mdshinhasarder.com/post/predicting-outcomes-after-moderate-and</loc>
+    <loc>https://mdshinhasarder.com/post/predicting-outcomes-after-moderate-and-severe-traumatic-brain-injury-using-artificial-intelligence-a-systematic-review</loc>
     <lastmod>2026-04-17</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -2860,7 +2948,7 @@ Globalpedia aims to become the premier digital encyclopedia, surpassing traditio
     </image:image>
   </url>
   <url>
-    <loc>https://mdshinhasarder.com/post/biography-review-on-google-for-md</loc>
+    <loc>https://mdshinhasarder.com/post/biography-review-on-google-for-md-shinha-sarder</loc>
     <lastmod>2026-04-17</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -2873,7 +2961,7 @@ Globalpedia aims to become the premier digital encyclopedia, surpassing traditio
     </image:image>
   </url>
   <url>
-    <loc>https://mdshinhasarder.com/post/khulna-city-historical-place-review-by</loc>
+    <loc>https://mdshinhasarder.com/post/khulna-city-historical-place-review-by-md-shinha-sarder</loc>
     <lastmod>2026-04-17</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -2900,7 +2988,7 @@ Globalpedia aims to become the premier digital encyclopedia, surpassing traditio
     </image:image>
   </url>
   <url>
-    <loc>https://mdshinhasarder.com/post/google-knowledge-panel-what-is-it-how</loc>
+    <loc>https://mdshinhasarder.com/post/google-knowledge-panel-what-is-it-how-to-get-one</loc>
     <lastmod>2026-04-17</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -3053,7 +3141,7 @@ Globalpedia aims to become the premier digital encyclopedia, surpassing traditio
     </image:image>
   </url>
   <url>
-    <loc>https://mdshinhasarder.com/post/mystery-of-md-shinha-sarder-review-on</loc>
+    <loc>https://mdshinhasarder.com/post/mystery-of-md-shinha-sarder-review-on-google</loc>
     <lastmod>2026-04-17</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -3087,7 +3175,7 @@ Globalpedia aims to become the premier digital encyclopedia, surpassing traditio
     </image:image>
   </url>
   <url>
-    <loc>https://mdshinhasarder.com/post/biography-of-md-shinha-sarder-review-on</loc>
+    <loc>https://mdshinhasarder.com/post/biography-of-md-shinha-sarder-review-on-google</loc>
     <lastmod>2026-04-17</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -3142,7 +3230,7 @@ Globalpedia aims to become the premier digital encyclopedia, surpassing traditio
     </image:image>
   </url>
   <url>
-    <loc>https://mdshinhasarder.com/post/httpswwwmdshinhasardercom202507googleknowledgepanelreviewformdshinhasarder</loc>
+    <loc>https://mdshinhasarder.com/post/google-knowledge-panel-review-for-md-shinha-sarder</loc>
     <lastmod>2026-04-17</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -3196,7 +3284,7 @@ Globalpedia aims to become the premier digital encyclopedia, surpassing traditio
     </image:image>
   </url>
   <url>
-    <loc>https://mdshinhasarder.com/post/chess-game-project-review-by-md-shinha</loc>
+    <loc>https://mdshinhasarder.com/post/chess-game-project-review-by-md-shinha-sarder</loc>
     <lastmod>2026-04-17</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -3209,7 +3297,7 @@ Globalpedia aims to become the premier digital encyclopedia, surpassing traditio
     </image:image>
   </url>
   <url>
-    <loc>https://mdshinhasarder.com/post/ict-foundation-of-md-shinha-sarder</loc>
+    <loc>https://mdshinhasarder.com/post/ict-foundation-of-md-shinha-sarder-empowering-the-digital-future-of-bangladesh</loc>
     <lastmod>2026-04-17</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -3269,7 +3357,7 @@ Globalpedia aims to become the premier digital encyclopedia, surpassing traditio
     </image:image>
   </url>
   <url>
-    <loc>https://mdshinhasarder.com/post/discover-future-with-computer-and</loc>
+    <loc>https://mdshinhasarder.com/post/discover-the-future-with-computer-and-technology-by-md-shinha-sarder</loc>
     <lastmod>2026-04-17</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -3302,7 +3390,7 @@ Globalpedia aims to become the premier digital encyclopedia, surpassing traditio
     </image:image>
   </url>
   <url>
-    <loc>https://mdshinhasarder.com/post/the-loverd-city-of-khulna-bangla-poem</loc>
+    <loc>https://mdshinhasarder.com/post/the-loverd-city-of-khulna-bangla-poem-by-md-shinha-sarder</loc>
     <lastmod>2026-04-17</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -3315,7 +3403,7 @@ Globalpedia aims to become the premier digital encyclopedia, surpassing traditio
     </image:image>
   </url>
   <url>
-    <loc>https://mdshinhasarder.com/post/biography-wiki-and-life-of-md-shinha</loc>
+    <loc>https://mdshinhasarder.com/post/biography-wiki-and-life-of-md-shinha-sarder</loc>
     <lastmod>2026-04-17</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -3369,7 +3457,7 @@ Globalpedia aims to become the premier digital encyclopedia, surpassing traditio
     </image:image>
   </url>
   <url>
-    <loc>https://mdshinhasarder.com/post/md-shinha-sarder-balances-student-life</loc>
+    <loc>https://mdshinhasarder.com/post/md-shinha-sarder-balances-student-life-and-social-media</loc>
     <lastmod>2026-04-17</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
