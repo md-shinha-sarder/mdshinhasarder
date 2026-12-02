@@ -14,13 +14,13 @@ const Index = () => {
   return (
     <div className="relative min-h-screen bg-[#f8f8f8] text-[#5e5e5e] font-['Poppins','Karla',sans-serif] selection:bg-[#2563eb]/20 selection:text-[#2563eb]">
       <Helmet>
-        <title>MD. Shinha Sarder - Official Website &amp; Blog</title>
+        <title>MD. Shinha Sarder</title>
         <meta
           name="description"
           content="MD. Shinha Sarder is the Founder &amp; CEO of IT Tech BD and Biostar TV World, born on 5 November 2004. Engineer, developer, entrepreneur, musical artist, author, researcher, YouTuber and content creator."
         />
         <link rel="canonical" href="https://mdshinhasarder.com/" />
-        <meta property="og:title" content="MD. Shinha Sarder - Official Website &amp; Blog" />
+        <meta property="og:title" content="MD. Shinha Sarder" />
         <meta
           property="og:description"
           content="Explore articles, engineering publications, music releases, and creative tech monographs by MD. Shinha Sarder."
@@ -31,7 +31,7 @@ const Index = () => {
         <meta property="og:image:alt" content="MD. Shinha Sarder Official Portrait" />
         <meta property="og:site_name" content="MD. Shinha Sarder" />
         <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" content="MD. Shinha Sarder - Official Website &amp; Blog" />
+        <meta name="twitter:title" content="MD. Shinha Sarder" />
         <meta
           name="twitter:description"
           content="Founder &amp; CEO of IT Tech BD and Biostar TV World. Entrepreneur, Musical Artist, Author, and Researcher."
@@ -42,7 +42,7 @@ const Index = () => {
             "@context": "https://schema.org",
             "@type": "Blog",
             "@id": "https://mdshinhasarder.com/#blog",
-            name: "MD. Shinha Sarder Blog",
+            name: "MD. Shinha Sarder",
             url: "https://mdshinhasarder.com/",
             description:
               "Official publication stream of developer, researcher, entrepreneur and musical artist MD. Shinha Sarder.",

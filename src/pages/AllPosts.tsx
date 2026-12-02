@@ -64,13 +64,13 @@ const AllPostsContent = () => {
       <SiteBackground />
       <div className="relative z-10">
         <Helmet>
-          <title>Blog - MD. Shinha Sarder | Official Articles &amp; Updates</title>
+          <title>Blog - MD. Shinha Sarder</title>
           <meta
             name="description"
             content="Read articles, technology insights, creative writing, and research updates published by MD. Shinha Sarder."
           />
           <link rel="canonical" href="https://mdshinhasarder.com/posts" />
-          <meta property="og:title" content="Blog - MD. Shinha Sarder | Official Articles" />
+          <meta property="og:title" content="Blog - MD. Shinha Sarder" />
           <meta property="og:description" content="Read articles, technology insights, creative writing, and research updates published by MD. Shinha Sarder." />
           <meta property="og:type" content="website" />
           <meta property="og:url" content="https://mdshinhasarder.com/posts" />

@@ -39,8 +39,14 @@ const DEFAULT_SEO = {
 
 const sanitizeTitle = (title: string | null | undefined): string => {
   if (!title) return "MD. Shinha Sarder";
-  if (title.includes("Founder & CEO of IT Tech BD")) return "MD. Shinha Sarder";
-  return title.replace(/Official Website\s*(&|and)\s*Blog/gi, "Entrepreneur");
+  if (
+    title.includes("Founder & CEO of IT Tech BD") ||
+    /Official Website\s*(&|and)\s*Blog/i.test(title) ||
+    /MD\.\s*Shinha\s*Sarder\s*-\s*Entrepreneur/i.test(title)
+  ) {
+    return "MD. Shinha Sarder";
+  }
+  return title;
 };
 
 const SeoAdmin = () => {
@@ -94,6 +100,7 @@ const SeoAdmin = () => {
           setS({
             ...DEFAULT_SEO,
             ...data,
+            site_title: sanitizeTitle(data.site_title || DEFAULT_SEO.site_title),
             seo_title: sanitizeTitle(data.seo_title || DEFAULT_SEO.seo_title),
           });
         }

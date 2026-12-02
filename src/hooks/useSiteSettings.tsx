@@ -42,12 +42,15 @@ const DEFAULT_SETTINGS: SiteSettings = {
 };
 
 const sanitizeTitle = (title: string | null | undefined): string => {
-  if (typeof window !== "undefined" && (window.location.pathname === "/" || !window.location.pathname)) {
+  if (!title) return "MD. Shinha Sarder";
+  if (
+    title.includes("Founder & CEO of IT Tech BD") ||
+    /Official Website\s*(&|and)\s*Blog/i.test(title) ||
+    /MD\.\s*Shinha\s*Sarder\s*-\s*Entrepreneur/i.test(title)
+  ) {
     return "MD. Shinha Sarder";
   }
-  if (!title) return "MD. Shinha Sarder";
-  if (title.includes("Founder & CEO of IT Tech BD")) return "MD. Shinha Sarder";
-  return title.replace(/Official Website\s*(&|and)\s*Blog/gi, "Entrepreneur");
+  return title;
 };
 
 export const useSiteSettings = () => {
@@ -83,7 +86,9 @@ export const useSiteSettings = () => {
     const root = document.documentElement;
     if (settings.primary_color) root.style.setProperty("--primary", settings.primary_color);
     if (settings.background_color) root.style.setProperty("--background", settings.background_color);
-    if (settings.seo_title) document.title = sanitizeTitle(settings.seo_title);
+    if (typeof window !== "undefined" && (window.location.pathname === "/" || !window.location.pathname)) {
+      document.title = sanitizeTitle(settings.seo_title || settings.site_title);
+    }
     const meta = document.querySelector('meta[name="description"]');
     if (meta && settings.seo_description) meta.setAttribute("content", settings.seo_description);
   }, [settings]);
