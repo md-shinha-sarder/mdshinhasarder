@@ -1,15 +1,19 @@
-# Welcome to your Lovable project
-
-TODO: Document your project here
-
 # MD. Shinha Sarder
 
-Vite + React single-page website deployed on Vercel.
+Vite + React single-page website deployed on Vercel with pre-rendered `/p/*.html` SEO pages, `/images/` static media manifest, sitemaps, RSS/Atom feeds, and cleanly separated `frontend/`, `backend/`, and `database/` folders.
+
+## Project Structure
+
+- `frontend/` — React UI, pages, components, hooks, styles, and media/SEO utilities
+- `backend/` — Serverless API handlers (`backend/api/`), Vite dev middleware (`backend/dev-middleware.ts`), build/SEO scripts (`backend/scripts/`), and Supabase Edge Functions (`backend/edge-functions/`)
+- `database/` — Supabase client & types (`database/supabase/`), SQL schemas (`database/schema/`), migrations (`database/migrations/`), and `config.toml`
+- `api/` — Root Vercel Serverless entrypoints forwarding to `backend/api/*`
+- `public/` — Static served files (`/images/*`, `/p/*.html`, manifests, sitemaps, feeds)
 
 ## Local development
 
 ```bash
-npm ci
+npm install
 cp .env.example .env.local
 npm run dev
 ```
@@ -21,17 +25,8 @@ npm run build
 npm run preview
 ```
 
-The build creates `dist/`, generates static SEO pages, sitemaps, and RSS/Atom feeds.
+## Vercel Deployment
 
-## Vercel
+`vercel.json` is pre-configured for zero-config deployment (`framework: vite`, `buildCommand: npm run build`, `outputDirectory: dist`, and `/api/*` serverless routing).
 
-Use these project settings:
-
-- Framework preset: `Vite`
-- Build command: `npm run build`
-- Output directory: `dist`
-- Install command: `npm ci`
-
-Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in Vercel Project Settings → Environment Variables for every required environment.
-
-Cloudinary variables are optional unless Cloudinary-hosted images are enabled.
+Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` (and optionally `SITE_URL`, `SUPABASE_SERVICE_ROLE_KEY` for server-side uploads, plus `VITE_CLOUDINARY_CLOUD_NAME` / `VITE_CLOUDINARY_API_KEY`) in **Vercel Project Settings → Environment Variables**.

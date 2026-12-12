@@ -7,10 +7,15 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     globals: true,
-    setupFiles: ["./src/test/setup.ts"],
-    include: ["src/**/*.{test,spec}.{ts,tsx}"],
+    setupFiles: ["./frontend/test/setup.ts"],
+    include: ["frontend/**/*.{test,spec}.{ts,tsx}"],
   },
   resolve: {
-    alias: { "@": path.resolve(__dirname, "./src") },
+    alias: [
+      { find: "@/integrations/supabase", replacement: path.resolve(__dirname, "./database/supabase") },
+      { find: "@/database", replacement: path.resolve(__dirname, "./database") },
+      { find: "@/backend", replacement: path.resolve(__dirname, "./backend") },
+      { find: "@", replacement: path.resolve(__dirname, "./frontend") },
+    ],
   },
 });

@@ -1,11 +1,22 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
+  "installCommand": "npm install",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "cleanUrls": false,
   "trailingSlash": false,
+  "functions": {
+    "api/**/*.js": {
+      "maxDuration": 30,
+      "includeFiles": "{public/images-manifest.json,public/domain-image-links.json,public/posts-sync.json,public/media-registry.json,backend/api/**,backend/scripts/generate_image_sitemap.js}"
+    }
+  },
   "rewrites": [
+    {
+      "source": "/api/image-sitemap/regenerate",
+      "destination": "/api/generate-image-sitemap"
+    },
     {
       "source": "/cld/:path*",
       "destination": "https://res.cloudinary.com/borle8go/image/upload/f_auto,q_auto/:path*"
@@ -15,7 +26,7 @@
       "destination": "https://hpnndbmyibbgrlskskyt.supabase.co/storage/v1/object/public/media/:path*"
     },
     {
-      "source": "/(.*)",
+      "source": "/((?!api/).*)",
       "destination": "/index.html"
     }
   ],
@@ -51,6 +62,24 @@
         {
           "key": "Cache-Control",
           "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/images/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400, stale-while-revalidate=604800"
+        }
+      ]
+    },
+    {
+      "source": "/(images-manifest\\.json|domain-image-links\\.json)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=300, stale-while-revalidate=86400"
         }
       ]
     },

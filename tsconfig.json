@@ -5,8 +5,17 @@
     "noUnusedLocals": false,
     "noUnusedParameters": false,
     "paths": {
+      "@/integrations/supabase/*": [
+        "./database/supabase/*"
+      ],
+      "@/database/*": [
+        "./database/*"
+      ],
+      "@/backend/*": [
+        "./backend/*"
+      ],
       "@/*": [
-        "./src/*"
+        "./frontend/*"
       ]
     },
     "skipLibCheck": true,
