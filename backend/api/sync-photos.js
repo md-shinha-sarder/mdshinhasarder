@@ -51,7 +51,7 @@ export default async function handler(req, res) {
       return;
     }
 
-    const origin = (targetOrigin || getRequestOrigin(req)).replace(/\/+$/, "");
+    const origin = (targetOrigin || getRequestOrigin()).replace(/\/+$/, "");
     const registry = readRegistry();
     const regMap = new Map(registry.map((r) => [r.slug, r]));
     const synced = [];

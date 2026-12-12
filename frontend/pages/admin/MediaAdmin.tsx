@@ -28,7 +28,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PhotoUploadBox, UploadResult } from "@/components/admin/PhotoUploadBox";
 import {
   uploadPhotoToConnectedDomain,
-  getActiveSiteOrigin,
   toDomainImageLink,
   DEFAULT_SITE_ORIGIN,
 } from "@/lib/cloudinary";
@@ -161,7 +160,7 @@ const MediaAdmin = () => {
   const { posts } = usePosts();
   const [items, setItems] = useState<MediaItem[]>([]);
   const [diskImages, setDiskImages] = useState<DiskImageEntry[]>([]);
-  const [connectedOrigin, setConnectedOrigin] = useState<string>(() => getActiveSiteOrigin());
+  const connectedOrigin = DEFAULT_SITE_ORIGIN;
   const [linkFileName, setLinkFileName] = useState<string>("profile.webp");
   const [selectedTab, setSelectedTab] = useState("public-images");
   const [busy, setBusy] = useState(false);
@@ -649,26 +648,6 @@ const MediaAdmin = () => {
             <Globe size={16} />
             <span>Connected Domain Link Creator (<code className="font-mono">public/images/</code>)</span>
           </div>
-          <div className="flex flex-wrap items-center gap-1.5">
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => setConnectedOrigin(getActiveSiteOrigin())}
-              className="h-7 text-[11px] border-[#d2e3fc] bg-white text-[#1a73e8] hover:bg-[#e8f0fe]"
-            >
-              Active Domain
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => setConnectedOrigin(DEFAULT_SITE_ORIGIN)}
-              className="h-7 text-[11px] border-[#dadce0] bg-white text-[#3c4043] hover:bg-[#f1f3f4]"
-            >
-              {DEFAULT_SITE_ORIGIN.replace("https://", "")}
-            </Button>
-          </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -679,9 +658,8 @@ const MediaAdmin = () => {
             <input
               type="text"
               value={connectedOrigin}
-              onChange={(e) => setConnectedOrigin(e.target.value)}
-              placeholder={getActiveSiteOrigin()}
-              className="w-full px-3 py-1.5 rounded-lg border border-[#dadce0] bg-white text-xs font-mono text-[#202124] focus:outline-none focus:border-[#1a73e8]"
+              readOnly
+              className="w-full px-3 py-1.5 rounded-lg border border-[#dadce0] bg-[#f8f9fa] text-xs font-mono text-[#202124]"
             />
           </div>
           <div>

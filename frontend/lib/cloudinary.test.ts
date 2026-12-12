@@ -15,7 +15,7 @@ vi.mock("@/integrations/supabase/client", () => ({
   },
 }));
 
-import { uploadPhotoToConnectedDomain } from "./cloudinary";
+import { DEFAULT_SITE_ORIGIN, getActiveSiteOrigin, uploadPhotoToConnectedDomain } from "./cloudinary";
 
 describe("uploadPhotoToConnectedDomain", () => {
   beforeEach(() => {
@@ -61,5 +61,14 @@ describe("uploadPhotoToConnectedDomain", () => {
       uploadPhotoToConnectedDomain(new File(["photo"], "portrait.png", { type: "image/png" }))
     ).rejects.toThrow("Photo storage upload failed: admin role required");
     expect(supabaseMocks.insert).not.toHaveBeenCalled();
+  });
+
+  it("uses the canonical site domain instead of the current localhost or preview host", async () => {
+    const result = await uploadPhotoToConnectedDomain(
+      new File(["photo"], "portrait.png", { type: "image/png" })
+    );
+
+    expect(getActiveSiteOrigin()).toBe(DEFAULT_SITE_ORIGIN);
+    expect(result.domainUrl).toBe(`${DEFAULT_SITE_ORIGIN}${result.localPath}`);
   });
 });

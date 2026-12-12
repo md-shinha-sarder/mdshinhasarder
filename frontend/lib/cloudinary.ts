@@ -10,12 +10,6 @@ import { supabase } from "@/integrations/supabase/client";
 export const DEFAULT_SITE_ORIGIN = "https://mdshinhasarder.com";
 
 export function getActiveSiteOrigin(): string {
-  if (typeof window !== "undefined" && window.location?.origin) {
-    return window.location.origin.replace(/\/+$/, "");
-  }
-  if (typeof process !== "undefined" && process.env?.SITE_URL) {
-    return process.env.SITE_URL.replace(/\/+$/, "");
-  }
   return DEFAULT_SITE_ORIGIN;
 }
 

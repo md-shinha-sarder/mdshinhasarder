@@ -14,7 +14,7 @@ export default async function handler(req, res) {
   }
 
   try {
-    const origin = getRequestOrigin(req);
+    const origin = getRequestOrigin();
     const files = await loadManifestFiles(origin);
     res.setHeader("Cache-Control", "no-store");
     sendJson(res, 200, {

@@ -14,6 +14,7 @@ export const DEFAULT_SUPABASE_KEY =
 
 export const DEFAULT_CLOUDINARY_CLOUD_NAME =
   process.env.VITE_CLOUDINARY_CLOUD_NAME || "borle8go";
+export const DEFAULT_SITE_ORIGIN = "https://mdshinhasarder.com";
 
 export const TMP_MANIFEST_PATH = "/tmp/vercel-runtime-images.json";
 export const TMP_REGISTRY_PATH = "/tmp/vercel-media-registry.json";
@@ -32,25 +33,8 @@ export function sendJson(res, statusCode, payload) {
   res.end(JSON.stringify(payload));
 }
 
-export function getRequestOrigin(req) {
-  const protoHeader = req.headers?.["x-forwarded-proto"];
-  const proto = Array.isArray(protoHeader)
-    ? protoHeader[0]
-    : String(protoHeader || (process.env.VERCEL ? "https" : "http"))
-        .split(",")[0]
-        .trim();
-
-  const hostHeader =
-    req.headers?.["x-forwarded-host"] ||
-    req.headers?.host ||
-    process.env.VERCEL_PROJECT_PRODUCTION_URL ||
-    process.env.VERCEL_URL ||
-    "mdshinhasarder.com";
-  const host = Array.isArray(hostHeader)
-    ? hostHeader[0]
-    : String(hostHeader).split(",")[0].trim();
-
-  return `${proto}://${host}`.replace(/\/+$/, "");
+export function getRequestOrigin() {
+  return DEFAULT_SITE_ORIGIN;
 }
 
 export async function readJsonBody(req) {

@@ -1,11 +1,7 @@
-function getRequestOrigin(req: any): string {
-  const protoHeader = req.headers?.["x-forwarded-proto"];
-  const proto = Array.isArray(protoHeader)
-    ? protoHeader[0]
-    : (protoHeader || "http").split(",")[0].trim();
-  const hostHeader = req.headers?.["x-forwarded-host"] || req.headers?.host || "localhost:3000";
-  const host = Array.isArray(hostHeader) ? hostHeader[0] : hostHeader.split(",")[0].trim();
-  return `${proto}://${host}`;
+import { DEFAULT_SITE_ORIGIN } from "./api/_utils.js";
+
+function getRequestOrigin(): string {
+  return DEFAULT_SITE_ORIGIN;
 }
 
 async function refreshImagesManifest(
@@ -99,7 +95,7 @@ export function backendApiDevPlugin() {
         if (url === "/api/images-list" && req.method === "GET") {
           const fs = await import("fs");
           const path = await import("path");
-          const origin = getRequestOrigin(req);
+          const origin = getRequestOrigin();
           await refreshImagesManifest(fs, path, origin);
           const { loadManifestFiles } = await import("./api/_utils.js");
           const files = await loadManifestFiles(origin);
@@ -140,7 +136,7 @@ export function backendApiDevPlugin() {
               if (!fileName) throw new Error("fileName is required");
               const safeName = fileName.replace(/[^a-zA-Z0-9._-]/g, "-");
               const rawBase64 = base64 || (dataUrl ? dataUrl.split(";base64,").pop() : "");
-              const origin = getRequestOrigin(req);
+              const origin = getRequestOrigin();
               if (rawBase64) {
                 const fs = await import("fs");
                 const path = await import("path");
@@ -207,7 +203,7 @@ export function backendApiDevPlugin() {
                 try { regList = JSON.parse(fs.readFileSync(regPath, "utf-8")); } catch (_e) { void _e; }
               }
 
-              const origin = (targetOrigin || getRequestOrigin(req)).replace(/\/+$/, "");
+              const origin = (targetOrigin || getRequestOrigin()).replace(/\/+$/, "");
               const synced: any[] = [];
               for (const item of photos) {
                 if (!item || !item.url) continue;

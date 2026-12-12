@@ -373,7 +373,7 @@ export function PhotoUploadBox({
                   variant="outline"
                   className="h-8 text-xs border-[#dadce0] text-[#3c4043] hover:bg-[#f1f3f4]"
                 >
-                  <a href={activeLocalPath || activeUrl} target="_blank" rel="noopener noreferrer">
+                  <a href={activeUrl} target="_blank" rel="noopener noreferrer">
                     <ExternalLink size={13} className="mr-1" /> Open
                   </a>
                 </Button>

@@ -11,7 +11,7 @@ export default function handler(req, res) {
   sendJson(res, 200, {
     ok: true,
     platform: process.env.VERCEL ? "vercel" : "node",
-    origin: getRequestOrigin(req),
+    origin: getRequestOrigin(),
     timestamp: new Date().toISOString(),
   });
 }

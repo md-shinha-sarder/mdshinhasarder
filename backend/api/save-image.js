@@ -27,7 +27,7 @@ export default async function handler(req, res) {
     }
 
     const rawBase64 = base64 || (dataUrl ? String(dataUrl).split(";base64,").pop() : "");
-    const origin = getRequestOrigin(req);
+    const origin = getRequestOrigin();
 
     if (!rawBase64) {
       const safeName = String(fileName).replace(/[^a-zA-Z0-9._-]/g, "-");
