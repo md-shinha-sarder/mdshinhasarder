@@ -1054,7 +1054,6 @@ const MediaAdmin = () => {
                         url: localSrc,
                         title: m.name,
                         domainUrl: fullDomainUrl,
-                        cloudinaryUrl: m.cloudinary_url || m.url,
                         size: m.size_bytes ? `${Math.round(m.size_bytes / 1024)} KB` : undefined,
                       })
                     }

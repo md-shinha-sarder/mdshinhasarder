@@ -1,10 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-export const DEFAULT_SUPABASE_URL =
-  process.env.VITE_SUPABASE_URL ||
-  process.env.NEXT_PUBLIC_SUPABASE_URL ||
-  "https://hpnndbmyibbgrlskskyt.supabase.co";
+export const DEFAULT_SUPABASE_URL = "https://hpnndbmyibbgrlskskyt.supabase.co";
 
 export const DEFAULT_SUPABASE_KEY =
   process.env.SUPABASE_SERVICE_ROLE_KEY ||

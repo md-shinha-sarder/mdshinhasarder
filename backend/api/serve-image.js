@@ -85,6 +85,7 @@ export default async function handler(req, res) {
   if (!rawFile || rawFile === "/" || rawFile.includes("..")) {
     setCorsHeaders(res);
     res.statusCode = 404;
+    res.setHeader("Cache-Control", "no-store");
     res.end("Image not found");
     return;
   }
@@ -124,9 +125,8 @@ export default async function handler(req, res) {
   // 3. Check Supabase Storage public media bucket (root key = safeName)
   if (DEFAULT_SUPABASE_URL) {
     const cleanSbUrl = DEFAULT_SUPABASE_URL.replace(/\/+$/, "");
-    const directSb = await fetchRemoteImage(
-      `${cleanSbUrl}/storage/v1/object/public/media/${encodeURIComponent(safeName)}`
-    );
+    const directStorageUrl = `${cleanSbUrl}/storage/v1/object/public/media/${encodeURIComponent(safeName)}`;
+    const directSb = await fetchRemoteImage(directStorageUrl);
     if (directSb) {
       cacheImageToTmp(safeName, directSb.buffer);
       sendImageBuffer(res, directSb.buffer, directSb.contentType || fallbackMime);
@@ -148,8 +148,12 @@ export default async function handler(req, res) {
           const row = Array.isArray(rows) ? rows[0] : null;
           if (row?.path && row.path !== safeName && !row.path.startsWith("/images/")) {
             const cleanObjPath = String(row.path).replace(/^\/+/, "");
+            const nestedStorageUrl = `${cleanSbUrl}/storage/v1/object/public/media/${cleanObjPath
+              .split("/")
+              .map(encodeURIComponent)
+              .join("/")}`;
             const sbNested = await fetchRemoteImage(
-              `${cleanSbUrl}/storage/v1/object/public/media/${cleanObjPath}`
+              nestedStorageUrl
             );
             if (sbNested) {
               cacheImageToTmp(safeName, sbNested.buffer);
@@ -214,6 +218,7 @@ export default async function handler(req, res) {
 
   setCorsHeaders(res);
   res.statusCode = 404;
+  res.setHeader("Cache-Control", "no-store");
   res.setHeader("Content-Type", "application/json; charset=utf-8");
   res.end(JSON.stringify({ success: false, error: `Image not found: ${safeName}` }));
 }

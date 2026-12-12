@@ -328,13 +328,10 @@ export async function uploadPhotoToConnectedDomain(
     throw new Error(`Photo storage upload failed: ${storageError.message}`);
   }
 
-  const { data: storageData } = supabase.storage.from("media").getPublicUrl(uniqueFileName);
-  const storageUrl = storageData.publicUrl;
-
   const safeFileName = uniqueFileName;
   const localPath = `/images/${safeFileName}`;
   const domainUrl = toDomainImageLink(safeFileName, origin);
-  const cdnUrl = storageUrl;
+  const cdnUrl = domainUrl;
   let metadataError: string | undefined;
   try {
     const { error } = await supabase.from("media").insert({
@@ -352,7 +349,7 @@ export async function uploadPhotoToConnectedDomain(
   registerMediaInRegistry({
     slug: safeFileName,
     publicId: uniqueSlug,
-    cloudinaryUrl: cdnUrl,
+    cloudinaryUrl: domainUrl,
     domainUrl,
     name: file.name,
   });

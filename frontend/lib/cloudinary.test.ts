@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const supabaseMocks = vi.hoisted(() => ({
   bucket: vi.fn(),
   upload: vi.fn(),
-  getPublicUrl: vi.fn(),
   table: vi.fn(),
   insert: vi.fn(),
 }));
@@ -24,14 +23,8 @@ describe("uploadPhotoToConnectedDomain", () => {
       getItem: vi.fn(() => null),
       setItem: vi.fn(),
     });
-    supabaseMocks.bucket.mockReturnValue({
-      upload: supabaseMocks.upload,
-      getPublicUrl: supabaseMocks.getPublicUrl,
-    });
+    supabaseMocks.bucket.mockReturnValue({ upload: supabaseMocks.upload });
     supabaseMocks.upload.mockResolvedValue({ error: null });
-    supabaseMocks.getPublicUrl.mockReturnValue({
-      data: { publicUrl: "https://storage.example.test/media/photo.png" },
-    });
     supabaseMocks.table.mockReturnValue({ insert: supabaseMocks.insert });
     supabaseMocks.insert.mockResolvedValue({ error: null });
   });
@@ -48,6 +41,7 @@ describe("uploadPhotoToConnectedDomain", () => {
       { upsert: true, contentType: "image/png" }
     );
     expect(result.domainUrl).toBe(`https://site.example.test${result.localPath}`);
+    expect(result.cdnUrl).toBe(result.domainUrl);
     expect(result.persistedToCloud).toBe(true);
     expect(supabaseMocks.insert).toHaveBeenCalledWith(
       expect.objectContaining({ url: result.domainUrl, path: result.fileName })
