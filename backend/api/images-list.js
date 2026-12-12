@@ -16,7 +16,7 @@ export default async function handler(req, res) {
   try {
     const origin = getRequestOrigin(req);
     const files = await loadManifestFiles(origin);
-    res.setHeader("Cache-Control", "public, s-maxage=60, stale-while-revalidate=300");
+    res.setHeader("Cache-Control", "no-store");
     sendJson(res, 200, {
       success: true,
       origin,

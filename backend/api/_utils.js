@@ -118,38 +118,51 @@ export async function loadManifestFiles(origin) {
   const baseFiles = Array.isArray(parsed?.files) ? parsed.files : [];
   const runtimeFiles = readJsonSafe(TMP_MANIFEST_PATH, []);
 
-  // Best-effort include uploaded media records from Supabase public.media
+  // Include all uploaded media records; Vercel's deployed filesystem cannot be updated at runtime.
   const dbFiles = [];
   if (DEFAULT_SUPABASE_URL && DEFAULT_SUPABASE_KEY) {
     try {
-      const dbRes = await fetch(
-        `${DEFAULT_SUPABASE_URL.replace(/\/+$/, "")}/rest/v1/media?select=name,path,url,size_bytes&order=created_at.desc&limit=100`,
-        {
+      const pageSize = 500;
+      const endpoint = `${DEFAULT_SUPABASE_URL.replace(/\/+$/, "")}/rest/v1/media`;
+      for (let offset = 0; ; offset += pageSize) {
+        const query = new URLSearchParams({
+          select: "name,path,url,size_bytes",
+          order: "created_at.desc,path.asc",
+          limit: String(pageSize),
+          offset: String(offset),
+        });
+        const dbRes = await fetch(`${endpoint}?${query}`, {
           headers: {
             apikey: DEFAULT_SUPABASE_KEY,
             Authorization: `Bearer ${DEFAULT_SUPABASE_KEY}`,
           },
+        });
+        if (!dbRes.ok) {
+          throw new Error(`Supabase media query failed (${dbRes.status})`);
         }
-      );
-      if (dbRes.ok) {
+
         const rows = await dbRes.json();
-        if (Array.isArray(rows)) {
-          for (const row of rows) {
-            const candidate = row?.path || row?.url || row?.name;
-            if (!candidate) continue;
-            const fileName = sanitizeImageFileName(candidate);
-            dbFiles.push({
-              fileName,
-              size: row.size_bytes || undefined,
-              localPath: `/images/${fileName}`,
-              title: row.name || fileName.replace(/\.[^/.]+$/, "").replace(/[-_.]+/g, " "),
-              category: "Uploaded",
-            });
-          }
+        if (!Array.isArray(rows)) {
+          throw new Error("Supabase media query returned an invalid response");
         }
+
+        for (const row of rows) {
+          const candidate = row?.path || row?.url || row?.name;
+          if (!candidate) continue;
+          const fileName = sanitizeImageFileName(candidate);
+          dbFiles.push({
+            fileName,
+            size: row.size_bytes || undefined,
+            localPath: `/images/${fileName}`,
+            title: row.name || fileName.replace(/\.[^/.]+$/, "").replace(/[-_.]+/g, " "),
+            category: "Uploaded",
+          });
+        }
+
+        if (rows.length < pageSize) break;
       }
-    } catch {
-      // ignore non-blocking Supabase query failure
+    } catch (error) {
+      console.error("[images-list] Failed to load uploaded media from Supabase:", error);
     }
   }
 

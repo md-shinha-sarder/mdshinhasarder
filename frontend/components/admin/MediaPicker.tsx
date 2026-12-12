@@ -219,7 +219,7 @@ export function MediaMultiPicker({ value, onChange, label = "Images", accept = "
   );
 }
 
-function MediaLibraryDialog({ open, onOpenChange, onSelect, onSelectMany, multi, accept }: {
+export function MediaLibraryDialog({ open, onOpenChange, onSelect, onSelectMany, multi, accept }: {
   open: boolean; onOpenChange: (v: boolean) => void;
   onSelect?: (url: string) => void; onSelectMany?: (urls: string[]) => void;
   multi?: boolean; accept?: string;
@@ -240,7 +240,9 @@ function MediaLibraryDialog({ open, onOpenChange, onSelect, onSelectMany, multi,
           localRows = list.map((item: any) => ({
             id: item.id || `local-${Math.random()}`,
             name: item.name || "Photo",
-            url: item.url || item.localUrl,
+            url: item.path
+              ? `/images/${String(item.path).split("/").pop()}`
+              : item.localUrl || item.url,
             path: item.path || "",
             mime_type: item.mime_type || "image/jpeg",
           }));
@@ -282,24 +284,37 @@ function MediaLibraryDialog({ open, onOpenChange, onSelect, onSelectMany, multi,
       }
 
       try {
-        const { data } = await supabase
-          .from("media")
-          .select("*")
-          .order("created_at", { ascending: false })
-          .limit(200);
-        const sbRows = (data as MediaRow[]) || [];
+        const sbRows: MediaRow[] = [];
+        const pageSize = 500;
+        for (let from = 0; ; from += pageSize) {
+          const { data, error } = await supabase
+            .from("media")
+            .select("*")
+            .order("created_at", { ascending: false })
+            .order("path", { ascending: true })
+            .range(from, from + pageSize - 1);
+          if (error) throw error;
+
+          const page = (data as MediaRow[]) || [];
+          sbRows.push(...page);
+          if (page.length < pageSize) break;
+        }
         const map = new Map<string, MediaRow>();
         for (const r of [...localRows, ...folderRows, ...sbRows]) {
-          const normUrl = toFolderImagePath(toSiteMediaUrl(r.url));
+          const imageUrl = r.path ? `/images/${r.path.split("/").pop()}` : r.url;
+          const normUrl = toFolderImagePath(toSiteMediaUrl(imageUrl));
           if (normUrl && !map.has(normUrl)) {
             map.set(normUrl, { ...r, url: normUrl });
           }
         }
         setItems(Array.from(map.values()));
-      } catch {
+      } catch (error) {
+        console.error("Failed to load all media library records:", error);
+        toast.warning("Could not load every media record. Showing available local and synced photos.");
         const map = new Map<string, MediaRow>();
         for (const r of [...localRows, ...folderRows]) {
-          const normUrl = toFolderImagePath(toSiteMediaUrl(r.url));
+          const imageUrl = r.path ? `/images/${r.path.split("/").pop()}` : r.url;
+          const normUrl = toFolderImagePath(toSiteMediaUrl(imageUrl));
           if (normUrl && !map.has(normUrl)) map.set(normUrl, { ...r, url: normUrl });
         }
         setItems(Array.from(map.values()));

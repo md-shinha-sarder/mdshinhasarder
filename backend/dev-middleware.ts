@@ -100,7 +100,9 @@ export function backendApiDevPlugin() {
           const fs = await import("fs");
           const path = await import("path");
           const origin = getRequestOrigin(req);
-          const files = await refreshImagesManifest(fs, path, origin);
+          await refreshImagesManifest(fs, path, origin);
+          const { loadManifestFiles } = await import("./api/_utils.js");
+          const files = await loadManifestFiles(origin);
           res.setHeader("Content-Type", "application/json; charset=utf-8");
           res.end(JSON.stringify({ success: true, origin, count: files.length, files }));
           return;

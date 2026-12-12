@@ -1,9 +1,10 @@
 import { useState, useRef } from "react";
-import { Upload, Check, Copy, ExternalLink, Loader2, CheckCircle2, X, Image as ImageIcon } from "lucide-react";
+import { Upload, Check, Copy, ExternalLink, Loader2, CheckCircle2, X, Image as ImageIcon, Library } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { uploadPhotoToConnectedDomain, toDomainImageLink } from "@/lib/cloudinary";
 import { resolveMediaUrl, handleUploadedImageError, buildHtmlImgTag, toFolderImagePath } from "@/lib/mediaUrl";
+import { MediaLibraryDialog } from "@/components/admin/MediaPicker";
 
 export interface UploadResult {
   filename: string;
@@ -86,7 +87,28 @@ export function PhotoUploadBox({
   } | null>(null);
   const [copied, setCopied] = useState(false);
   const [imgFailed, setImgFailed] = useState(false);
+  const [libraryOpen, setLibraryOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleLibrarySelect = (selectedUrl: string) => {
+    const localUrl = toFolderImagePath(selectedUrl);
+    if (!localUrl.startsWith("/images/")) {
+      toast.error("Selected photo does not have a valid /images/ path.");
+      return;
+    }
+
+    const filename = localUrl.split("/").pop() || "photo";
+    const domainUrl = toDomainImageLink(filename);
+    setUploadedPhoto({
+      filename,
+      domainUrl,
+      localUrl,
+      previewSrc: resolveMediaUrl(localUrl),
+    });
+    setImgFailed(false);
+    onApply?.(localUrl);
+    setLibraryOpen(false);
+  };
 
   const processFile = async (file: File) => {
     if (!file || !file.type.startsWith("image/")) {
@@ -191,6 +213,7 @@ export function PhotoUploadBox({
   const activeFilename = uploadedPhoto?.filename || (activeLocalPath || activeUrl).split("/").pop() || "Uploaded Photo";
 
   return (
+    <>
     <div className="rounded-xl border border-[#dadce0] bg-white p-4 shadow-xs space-y-3.5">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -208,6 +231,15 @@ export function PhotoUploadBox({
             <p className="text-xs text-[#5f6368] leading-snug mt-0.5">{description}</p>
           </div>
         </div>
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          onClick={() => setLibraryOpen(true)}
+          className="h-8 shrink-0 text-xs border-[#dadce0] text-[#3c4043]"
+        >
+          <Library size={13} className="mr-1" /> Choose from Library
+        </Button>
       </div>
 
       {/* Drag & Drop Area */}
@@ -368,5 +400,12 @@ export function PhotoUploadBox({
         </div>
       )}
     </div>
+    <MediaLibraryDialog
+      open={libraryOpen}
+      onOpenChange={setLibraryOpen}
+      onSelect={handleLibrarySelect}
+      accept="image/*"
+    />
+    </>
   );
 }
