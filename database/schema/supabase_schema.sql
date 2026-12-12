@@ -112,8 +112,9 @@ ALTER TABLE public.media ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.site_settings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.site_contact ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY "user_roles_read_all" ON public.user_roles FOR SELECT USING (true);
-CREATE POLICY "user_roles_write_auth" ON public.user_roles FOR ALL TO authenticated USING (true) WITH CHECK (true);
+CREATE POLICY "Roles viewable by self" ON public.user_roles
+FOR SELECT TO authenticated
+USING (auth.uid() = user_id);
 
 CREATE POLICY "profiles_read_all" ON public.profiles FOR SELECT USING (true);
 CREATE POLICY "profiles_write_auth" ON public.profiles FOR ALL TO authenticated USING (true) WITH CHECK (true);
@@ -125,7 +126,20 @@ CREATE POLICY "posts_read_all" ON public.posts FOR SELECT USING (true);
 CREATE POLICY "posts_write_auth" ON public.posts FOR ALL TO authenticated USING (true) WITH CHECK (true);
 
 CREATE POLICY "media_read_all" ON public.media FOR SELECT USING (true);
-CREATE POLICY "media_write_auth" ON public.media FOR ALL TO authenticated USING (true) WITH CHECK (true);
+CREATE POLICY "Admins manage media" ON public.media
+FOR ALL TO authenticated
+USING (
+  EXISTS (
+    SELECT 1 FROM public.user_roles
+    WHERE user_id = auth.uid() AND role = 'admin'
+  )
+)
+WITH CHECK (
+  EXISTS (
+    SELECT 1 FROM public.user_roles
+    WHERE user_id = auth.uid() AND role = 'admin'
+  )
+);
 
 CREATE POLICY "site_settings_read_all" ON public.site_settings FOR SELECT USING (true);
 CREATE POLICY "site_settings_write_auth" ON public.site_settings FOR ALL TO authenticated USING (true) WITH CHECK (true);
@@ -138,18 +152,50 @@ VALUES ('media', 'media', true, 52428800, null)
 ON CONFLICT (id) DO UPDATE SET public = true;
 
 DROP POLICY IF EXISTS "Media bucket public read" ON storage.objects;
+DROP POLICY IF EXISTS "Allow all for media" ON storage.objects;
 DROP POLICY IF EXISTS "Media bucket public insert" ON storage.objects;
 DROP POLICY IF EXISTS "Media bucket public update" ON storage.objects;
 DROP POLICY IF EXISTS "Media bucket public delete" ON storage.objects;
+DROP POLICY IF EXISTS "Admins upload media" ON storage.objects;
+DROP POLICY IF EXISTS "Admins update media" ON storage.objects;
+DROP POLICY IF EXISTS "Admins delete media" ON storage.objects;
 
 CREATE POLICY "Media bucket public read" ON storage.objects
 FOR SELECT USING (bucket_id = 'media');
 
-CREATE POLICY "Media bucket public insert" ON storage.objects
-FOR INSERT WITH CHECK (bucket_id = 'media');
+CREATE POLICY "Admins upload media" ON storage.objects
+FOR INSERT TO authenticated
+WITH CHECK (
+  bucket_id = 'media'
+  AND EXISTS (
+    SELECT 1 FROM public.user_roles
+    WHERE user_id = auth.uid() AND role = 'admin'
+  )
+);
 
-CREATE POLICY "Media bucket public update" ON storage.objects
-FOR UPDATE USING (bucket_id = 'media');
+CREATE POLICY "Admins update media" ON storage.objects
+FOR UPDATE TO authenticated
+USING (
+  bucket_id = 'media'
+  AND EXISTS (
+    SELECT 1 FROM public.user_roles
+    WHERE user_id = auth.uid() AND role = 'admin'
+  )
+)
+WITH CHECK (
+  bucket_id = 'media'
+  AND EXISTS (
+    SELECT 1 FROM public.user_roles
+    WHERE user_id = auth.uid() AND role = 'admin'
+  )
+);
 
-CREATE POLICY "Media bucket public delete" ON storage.objects
-FOR DELETE USING (bucket_id = 'media');
+CREATE POLICY "Admins delete media" ON storage.objects
+FOR DELETE TO authenticated
+USING (
+  bucket_id = 'media'
+  AND EXISTS (
+    SELECT 1 FROM public.user_roles
+    WHERE user_id = auth.uid() AND role = 'admin'
+  )
+);

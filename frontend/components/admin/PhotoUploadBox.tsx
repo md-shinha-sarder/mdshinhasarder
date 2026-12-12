@@ -2,7 +2,6 @@ import { useState, useRef } from "react";
 import { Upload, Check, Copy, ExternalLink, Loader2, CheckCircle2, X, Image as ImageIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
 import { uploadPhotoToConnectedDomain, toDomainImageLink } from "@/lib/cloudinary";
 import { resolveMediaUrl, handleUploadedImageError, buildHtmlImgTag, toFolderImagePath } from "@/lib/mediaUrl";
 
@@ -113,25 +112,8 @@ export function PhotoUploadBox({
         cdnUrl,
         persistedToDisk,
         persistedToCloud,
+        metadataError,
       } = uploaded;
-
-      // Best-effort Supabase storage upload at root filename key + public.media record with connected domain URL
-      try {
-        const { error: sbErr } = await supabase.storage
-          .from("media")
-          .upload(uniqueFileName, file, { upsert: true, contentType: file.type });
-        if (!sbErr) {
-          await supabase.from("media").insert({
-            name: file.name,
-            url: resolvedDomainUrl,
-            path: uniqueFileName,
-            mime_type: file.type,
-            size_bytes: file.size,
-          });
-        }
-      } catch {
-        // non-blocking
-      }
 
       const persistedRemotely = persistedToDisk || persistedToCloud;
       const finalPreviewSrc = persistedRemotely
@@ -181,6 +163,9 @@ export function PhotoUploadBox({
       };
 
       toast.success(`Domain photo link created: ${resolvedDomainUrl}`);
+      if (metadataError) {
+        toast.warning(`Photo is uploaded, but its media-library record could not be saved: ${metadataError}`);
+      }
       onUploadSuccess?.(result);
       onApply?.(resolvedLocalPath);
     } catch (err: any) {

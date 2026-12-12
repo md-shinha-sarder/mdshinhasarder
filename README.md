@@ -27,6 +27,6 @@ npm run preview
 
 ## Vercel Deployment
 
-`vercel.json` is pre-configured for zero-config deployment (`framework: vite`, `buildCommand: npm run build`, `outputDirectory: dist`, and `/api/*` serverless routing).
+Connect this GitHub repository to a Vercel project with the repository root as the project root and `main` as the production branch. `vercel.json` configures Vite, `npm ci`, the production build (`npm run build`), the `dist` output directory, and `/api/*` serverless routing. Vercel will publish each successful push to `main`; other branches create preview deployments.
 
-Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` (and optionally `SITE_URL`, `SUPABASE_SERVICE_ROLE_KEY` for server-side uploads, plus `VITE_CLOUDINARY_CLOUD_NAME` / `VITE_CLOUDINARY_API_KEY`) in **Vercel Project Settings → Environment Variables**.
+Set `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, and `SITE_URL=https://mdshinhasarder.com` in **Vercel Project Settings → Environment Variables**, then redeploy. Admin photo uploads are stored in the public Supabase `media` bucket and served through the site's `/images/<filename>` URL. Apply `database/migrations/20261212203300_admin_media_storage_upload.sql` to the Supabase project so only authenticated admins can upload or update media.

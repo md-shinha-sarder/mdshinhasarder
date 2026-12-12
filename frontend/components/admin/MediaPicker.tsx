@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -11,52 +10,8 @@ import { uploadPhotoToConnectedDomain } from "@/lib/cloudinary";
 
 interface MediaRow { id: string; name: string; url: string; path: string; mime_type: string | null; }
 
-async function compressImageToDataUrl(file: File): Promise<string> {
-  return new Promise((resolve) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      const raw = String(reader.result || "");
-      if (!file.type.startsWith("image/") || raw.length < 220000) {
-        resolve(raw);
-        return;
-      }
-      const img = new Image();
-      img.onload = () => {
-        const canvas = document.createElement("canvas");
-        let { width, height } = img;
-        const MAX = 1400;
-        if (width > MAX || height > MAX) {
-          if (width > height) {
-            height = Math.round((height * MAX) / width);
-            width = MAX;
-          } else {
-            width = Math.round((width * MAX) / height);
-            height = MAX;
-          }
-        }
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext("2d");
-        if (ctx) {
-          ctx.drawImage(img, 0, 0, width, height);
-          resolve(canvas.toDataURL("image/jpeg", 0.85));
-        } else {
-          resolve(raw);
-        }
-      };
-      img.onerror = () => resolve(raw);
-      img.src = raw;
-    };
-    reader.onerror = () => resolve("");
-    reader.readAsDataURL(file);
-  });
-}
-
-async function uploadFile(file: File, userId: string): Promise<string> {
-  const [previewBackup, uploaded] = await Promise.all([
-    compressImageToDataUrl(file),
-    uploadPhotoToConnectedDomain(file),
-  ]);
+async function uploadFile(file: File): Promise<{ localPath: string; metadataError?: string }> {
+  const uploaded = await uploadPhotoToConnectedDomain(file);
 
   const {
     fileName: safe,
@@ -81,7 +36,7 @@ async function uploadFile(file: File, userId: string): Promise<string> {
       mime_type: file.type,
       size_bytes: file.size,
       cloudinary_url: cdnUrl,
-      previewDataUrl: !persisted ? previewBackup || undefined : undefined,
+      previewDataUrl: undefined,
       savedToDisk: persisted,
     };
     const raw = localStorage.getItem("shinha_media_items");
@@ -92,32 +47,12 @@ async function uploadFile(file: File, userId: string): Promise<string> {
     void _e;
   }
 
-  // 2. Optional Supabase Storage backup at root filename key + public.media row
-  try {
-    const { error: upErr } = await supabase.storage
-      .from("media")
-      .upload(safe, file, { upsert: true, contentType: file.type });
-    if (!upErr) {
-      await supabase.from("media").insert({
-        name: file.name,
-        url: domainUrl,
-        path: safe,
-        mime_type: file.type,
-        size_bytes: file.size,
-        uploaded_by: userId && userId !== "admin" ? userId : null,
-      });
-    }
-  } catch (_e) {
-    // Non-blocking
-  }
-
-  return localPath;
+  return { localPath, metadataError: uploaded.metadataError };
 }
 
 /** Single-image picker with drag/drop, file upload, URL input, and library browser. */
 export function MediaPicker({ value, onChange, label = "Image", accept = "image/*" }:
   { value: string; onChange: (url: string) => void; label?: string; accept?: string }) {
-  const { user } = useAuth();
   const [busy, setBusy] = useState(false);
   const [libOpen, setLibOpen] = useState(false);
   const [drag, setDrag] = useState(false);
@@ -126,19 +61,21 @@ export function MediaPicker({ value, onChange, label = "Image", accept = "image/
 
   const handleFiles = useCallback(async (files: FileList | null) => {
     if (!files?.length) return;
-    const uid = user?.id || "admin";
     setBusy(true);
     setImgErr(false);
     try {
-      const url = await uploadFile(files[0], uid);
-      onChange(url);
+      const { localPath, metadataError } = await uploadFile(files[0]);
+      onChange(localPath);
       toast.success("Image uploaded successfully");
+      if (metadataError) {
+        toast.warning(`Image uploaded, but its media-library record could not be saved: ${metadataError}`);
+      }
     } catch (e: any) {
       toast.error(e.message || "Failed to upload image");
     } finally {
       setBusy(false);
     }
-  }, [onChange, user]);
+  }, [onChange]);
 
   return (
     <div className="space-y-2">
@@ -213,7 +150,6 @@ export function MediaPicker({ value, onChange, label = "Image", accept = "image/
 /** Multi-image picker for gallery-style fields. */
 export function MediaMultiPicker({ value, onChange, label = "Images", accept = "image/*,video/*" }:
   { value: string[]; onChange: (urls: string[]) => void; label?: string; accept?: string }) {
-  const { user } = useAuth();
   const [busy, setBusy] = useState(false);
   const [libOpen, setLibOpen] = useState(false);
   const [drag, setDrag] = useState(false);
@@ -221,13 +157,20 @@ export function MediaMultiPicker({ value, onChange, label = "Images", accept = "
 
   const uploadMany = async (files: FileList | null) => {
     if (!files?.length) return;
-    const uid = user?.id || "admin";
     setBusy(true);
     try {
       const urls: string[] = [];
-      for (const f of Array.from(files)) urls.push(await uploadFile(f, uid));
+      let metadataWarning = "";
+      for (const f of Array.from(files)) {
+        const uploaded = await uploadFile(f);
+        urls.push(uploaded.localPath);
+        if (uploaded.metadataError) metadataWarning = uploaded.metadataError;
+      }
       onChange([...value, ...urls]);
       toast.success(`Uploaded ${urls.length}`);
+      if (metadataWarning) {
+        toast.warning(`Images uploaded, but a media-library record could not be saved: ${metadataWarning}`);
+      }
     } catch (e: any) { toast.error(e.message); }
     finally { setBusy(false); }
   };

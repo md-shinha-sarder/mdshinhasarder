@@ -1,3 +1,5 @@
+import { supabase } from "@/integrations/supabase/client";
+
 /**
  * Cloudinary Integration for MD. Shinha Sarder
  * Cloud Name: borle8go
@@ -300,55 +302,13 @@ export async function uploadImageToCloudinary(
   };
 }
 
-export async function readFileAsUploadDataUrl(file: File, maxBytes = 2_600_000): Promise<string> {
-  return new Promise((resolve) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      const raw = String(reader.result || "");
-      if (!file.type.startsWith("image/") || file.type === "image/svg+xml" || raw.length <= maxBytes) {
-        resolve(raw);
-        return;
-      }
-      const img = new Image();
-      img.onload = () => {
-        const canvas = document.createElement("canvas");
-        let { width, height } = img;
-        const MAX = 1600;
-        if (width > MAX || height > MAX) {
-          if (width > height) {
-            height = Math.round((height * MAX) / width);
-            width = MAX;
-          } else {
-            width = Math.round((width * MAX) / height);
-            height = MAX;
-          }
-        }
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext("2d");
-        if (ctx) {
-          ctx.drawImage(img, 0, 0, width, height);
-          const outMime = file.type === "image/png" ? "image/png" : "image/jpeg";
-          resolve(canvas.toDataURL(outMime, 0.88));
-        } else {
-          resolve(raw);
-        }
-      };
-      img.onerror = () => resolve(raw);
-      img.src = raw;
-    };
-    reader.onerror = () => resolve("");
-    reader.readAsDataURL(file);
-  });
-}
-
 export interface DomainPhotoUploadOutcome {
   fileName: string;
   publicId: string;
   localPath: string;
   domainUrl: string;
   cdnUrl: string;
-  assetId?: string;
+  metadataError?: string;
   persistedToDisk: boolean;
   persistedToCloud: boolean;
 }
@@ -367,47 +327,38 @@ export async function uploadPhotoToConnectedDomain(
   const uniqueSlug = `${baseClean}-${Date.now().toString(36).slice(-4)}`;
   const uniqueFileName = `${uniqueSlug}.${rawExt}`;
 
-  const [payloadDataUrl, cloudinaryAttempt] = await Promise.all([
-    readFileAsUploadDataUrl(file),
-    uploadImageToCloudinary(file, uniqueSlug, undefined, true).catch(() => null),
-  ]);
+  const { error: storageError } = await supabase.storage
+    .from("media")
+    .upload(uniqueFileName, file, { upsert: true, contentType: file.type });
+  if (storageError) {
+    throw new Error(`Photo storage upload failed: ${storageError.message}`);
+  }
 
-  const cdnUrl = cloudinaryAttempt?.cdn_optimized_url || cloudinaryAttempt?.secure_url || "";
-  let safeFileName = uniqueFileName;
-  let localPath = `/images/${uniqueFileName}`;
-  let domainUrl = toDomainImageLink(uniqueFileName, origin);
-  let persistedToDisk = false;
-  let persistedToCloud = Boolean(cdnUrl);
+  const { data: storageData } = supabase.storage.from("media").getPublicUrl(uniqueFileName);
+  const storageUrl = storageData.publicUrl;
 
-  if (payloadDataUrl) {
-    try {
-      const saveRes = await fetch("/api/save-image", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          fileName: uniqueFileName,
-          dataUrl: payloadDataUrl,
-          title: file.name,
-          cloudinaryUrl: cdnUrl || undefined,
-        }),
-      });
-      if (saveRes.ok) {
-        const json = await saveRes.json();
-        if (json?.fileName) safeFileName = json.fileName;
-        localPath = `/images/${safeFileName}`;
-        domainUrl = toDomainImageLink(safeFileName, origin);
-        persistedToDisk = Boolean(json?.persistedToDisk);
-        persistedToCloud = persistedToCloud || Boolean(json?.persistedToCloud) || Boolean(json?.success);
-      }
-    } catch {
-      // non-fatal if offline or serverless limit hit; Cloudinary & /api/serve-image keep /images/<file> working
-    }
+  const safeFileName = uniqueFileName;
+  const localPath = `/images/${safeFileName}`;
+  const domainUrl = toDomainImageLink(safeFileName, origin);
+  const cdnUrl = storageUrl;
+  let metadataError: string | undefined;
+  try {
+    const { error } = await supabase.from("media").insert({
+      name: file.name,
+      url: domainUrl,
+      path: safeFileName,
+      mime_type: file.type,
+      size_bytes: file.size,
+    });
+    metadataError = error?.message;
+  } catch (error) {
+    metadataError = error instanceof Error ? error.message : "Unknown media-library error";
   }
 
   registerMediaInRegistry({
     slug: safeFileName,
     publicId: uniqueSlug,
-    cloudinaryUrl: cdnUrl || domainUrl,
+    cloudinaryUrl: cdnUrl,
     domainUrl,
     name: file.name,
   });
@@ -418,9 +369,9 @@ export async function uploadPhotoToConnectedDomain(
     localPath,
     domainUrl,
     cdnUrl,
-    assetId: cloudinaryAttempt?.asset_id,
-    persistedToDisk,
-    persistedToCloud,
+    metadataError,
+    persistedToDisk: false,
+    persistedToCloud: true,
   };
 }
 

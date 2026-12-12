@@ -1,31 +1,66 @@
--- =========================================================
--- Supabase Storage & Media RLS Fix
--- Run this in Supabase Dashboard > SQL Editor > Run
--- =========================================================
-
--- 1. Ensure storage bucket 'media' exists and is public
+-- Ensure media files are publicly readable and only admins can upload or update them.
 INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 VALUES ('media', 'media', true, 52428800, null)
 ON CONFLICT (id) DO UPDATE SET public = true;
 
--- 2. Clean up old restrictive policies on storage.objects
+DROP POLICY IF EXISTS "Allow all for media" ON storage.objects;
 DROP POLICY IF EXISTS "Media bucket public read" ON storage.objects;
 DROP POLICY IF EXISTS "Media bucket public insert" ON storage.objects;
 DROP POLICY IF EXISTS "Media bucket public update" ON storage.objects;
 DROP POLICY IF EXISTS "Media bucket public delete" ON storage.objects;
+DROP POLICY IF EXISTS "Media bucket read by path" ON storage.objects;
 DROP POLICY IF EXISTS "Admins upload media" ON storage.objects;
 DROP POLICY IF EXISTS "Admins update media" ON storage.objects;
 DROP POLICY IF EXISTS "Admins delete media" ON storage.objects;
-DROP POLICY IF EXISTS "Allow all for media" ON storage.objects;
-DROP POLICY IF EXISTS "Allow public uploads" ON storage.objects;
 
--- 3. Allow ALL operations on the 'media' bucket
-CREATE POLICY "Allow all for media" ON storage.objects
-FOR ALL
-USING (bucket_id = 'media')
-WITH CHECK (bucket_id = 'media');
+CREATE POLICY "Media bucket public read" ON storage.objects
+FOR SELECT USING (bucket_id = 'media');
 
--- 4. Ensure public.media database table has full access
+CREATE POLICY "Admins upload media" ON storage.objects
+FOR INSERT TO authenticated
+WITH CHECK (
+  bucket_id = 'media'
+  AND EXISTS (
+    SELECT 1
+    FROM public.user_roles
+    WHERE user_id = auth.uid()
+      AND role = 'admin'
+  )
+);
+
+CREATE POLICY "Admins update media" ON storage.objects
+FOR UPDATE TO authenticated
+USING (
+  bucket_id = 'media'
+  AND EXISTS (
+    SELECT 1
+    FROM public.user_roles
+    WHERE user_id = auth.uid()
+      AND role = 'admin'
+  )
+)
+WITH CHECK (
+  bucket_id = 'media'
+  AND EXISTS (
+    SELECT 1
+    FROM public.user_roles
+    WHERE user_id = auth.uid()
+      AND role = 'admin'
+  )
+);
+
+CREATE POLICY "Admins delete media" ON storage.objects
+FOR DELETE TO authenticated
+USING (
+  bucket_id = 'media'
+  AND EXISTS (
+    SELECT 1
+    FROM public.user_roles
+    WHERE user_id = auth.uid()
+      AND role = 'admin'
+  )
+);
+
 CREATE TABLE IF NOT EXISTS public.media (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   name TEXT,
@@ -40,23 +75,38 @@ CREATE TABLE IF NOT EXISTS public.media (
 
 ALTER TABLE public.media ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "media_all_access" ON public.media;
-CREATE POLICY "media_all_access" ON public.media FOR ALL USING (true) WITH CHECK (true);
+DROP POLICY IF EXISTS "media_read_all" ON public.media;
+DROP POLICY IF EXISTS "media_write_auth" ON public.media;
+DROP POLICY IF EXISTS "Media public read" ON public.media;
+DROP POLICY IF EXISTS "Admins manage media" ON public.media;
 
--- 5. Ensure user_roles table exists and assigns admin role
-CREATE TABLE IF NOT EXISTS public.user_roles (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  role TEXT NOT NULL,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  UNIQUE(user_id, role)
+CREATE POLICY "Media public read" ON public.media
+FOR SELECT TO anon, authenticated USING (true);
+
+CREATE POLICY "Admins manage media" ON public.media
+FOR ALL TO authenticated
+USING (
+  EXISTS (
+    SELECT 1
+    FROM public.user_roles
+    WHERE user_id = auth.uid()
+      AND role = 'admin'
+  )
+)
+WITH CHECK (
+  EXISTS (
+    SELECT 1
+    FROM public.user_roles
+    WHERE user_id = auth.uid()
+      AND role = 'admin'
+  )
 );
 
-ALTER TABLE public.user_roles ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "user_roles_all" ON public.user_roles;
-CREATE POLICY "user_roles_all" ON public.user_roles FOR ALL USING (true) WITH CHECK (true);
-
-INSERT INTO public.user_roles (user_id, role)
-SELECT id, 'admin'
-FROM auth.users
-WHERE email IN ('shinhasarder2343@gmail.com', 'mdshinhasarder466@gmail.com')
-ON CONFLICT (user_id, role) DO NOTHING;
+DROP POLICY IF EXISTS "user_roles_read_all" ON public.user_roles;
+DROP POLICY IF EXISTS "user_roles_write_auth" ON public.user_roles;
+DROP POLICY IF EXISTS "Roles managed by admin" ON public.user_roles;
+DROP POLICY IF EXISTS "Roles viewable by self" ON public.user_roles;
+CREATE POLICY "Roles viewable by self" ON public.user_roles
+FOR SELECT TO authenticated
+USING (auth.uid() = user_id);

@@ -202,6 +202,9 @@ export const TipTapEditor: React.FC<TipTapEditorProps> = ({
     try {
       const uploaded = await uploadPhotoToConnectedDomain(file);
       const { fileName, localPath, domainUrl, cdnUrl } = uploaded;
+      if (uploaded.metadataError) {
+        toast.warning(`Photo uploaded, but its media-library record could not be saved: ${uploaded.metadataError}`);
+      }
       try {
         const mediaItem = {
           id: `editor-${Date.now()}-${uploaded.publicId}`,
