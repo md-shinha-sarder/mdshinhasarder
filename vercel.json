@@ -18,6 +18,10 @@
       "destination": "/api/generate-image-sitemap"
     },
     {
+      "source": "/images/:file",
+      "destination": "/api/serve-image?file=:file"
+    },
+    {
       "source": "/cld/:path*",
       "destination": "https://res.cloudinary.com/borle8go/image/upload/f_auto,q_auto/:path*"
     },

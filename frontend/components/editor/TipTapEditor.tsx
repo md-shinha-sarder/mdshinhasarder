@@ -33,7 +33,7 @@ import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { resolveMediaUrl, toFolderImagePath } from "@/lib/mediaUrl";
-import { getActiveSiteOrigin } from "@/lib/cloudinary";
+import { getActiveSiteOrigin, uploadPhotoToConnectedDomain } from "@/lib/cloudinary";
 
 interface TipTapEditorProps {
   content: string;
@@ -200,29 +200,26 @@ export const TipTapEditor: React.FC<TipTapEditorProps> = ({
     if (!file || !file.type.startsWith("image/")) return;
     setUploadingImg(true);
     try {
-      const ext = (file.name.split(".").pop() || "jpg").toLowerCase();
-      const base =
-        file.name
-          .replace(/\.[^/.]+$/, "")
-          .replace(/[^a-zA-Z0-9_-]/g, "-")
-          .toLowerCase() || "photo";
-      const fileName = `${base}-${Date.now().toString(36).slice(-4)}.${ext}`;
-      const dataUrl = await new Promise<string>((resolve) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result || ""));
-        reader.onerror = () => resolve("");
-        reader.readAsDataURL(file);
-      });
-      if (!dataUrl) throw new Error("Failed to read file");
-
-      const res = await fetch("/api/save-image", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ fileName, dataUrl }),
-      });
-      if (!res.ok) throw new Error("Failed to save photo");
-      const savedJson = await res.json().catch(() => ({}));
-      const localPath = savedJson?.localPath || `/images/${fileName}`;
+      const uploaded = await uploadPhotoToConnectedDomain(file);
+      const { fileName, localPath, domainUrl, cdnUrl } = uploaded;
+      try {
+        const mediaItem = {
+          id: `editor-${Date.now()}-${uploaded.publicId}`,
+          name: file.name,
+          url: domainUrl,
+          localUrl: localPath,
+          path: fileName,
+          mime_type: file.type,
+          size_bytes: file.size,
+          cloudinary_url: cdnUrl,
+          savedToDisk: true,
+        };
+        const raw = localStorage.getItem("shinha_media_items");
+        const list = raw ? JSON.parse(raw) : [];
+        localStorage.setItem("shinha_media_items", JSON.stringify([mediaItem, ...list.slice(0, 60)]));
+      } catch {
+        // non-blocking
+      }
       setFolderImages((prev) => [{ fileName, title: file.name, localPath }, ...prev]);
       insertImageByPath(localPath, file.name);
     } catch (err: any) {

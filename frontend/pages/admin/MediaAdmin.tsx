@@ -24,12 +24,11 @@ import {
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import { usePosts } from "@/hooks/usePosts";
-import { resolveMediaUrl, handleUploadedImageError, buildHtmlImgTag } from "@/lib/mediaUrl";
+import { handleUploadedImageError, buildHtmlImgTag } from "@/lib/mediaUrl";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PhotoUploadBox, UploadResult } from "@/components/admin/PhotoUploadBox";
 import {
-  uploadImageToCloudinary,
-  registerMediaInRegistry,
+  uploadPhotoToConnectedDomain,
   getActiveSiteOrigin,
   toDomainImageLink,
   DEFAULT_SITE_ORIGIN,
@@ -230,18 +229,23 @@ const MediaAdmin = () => {
   };
 
   const handleUploadSuccess = (res: UploadResult) => {
+    const cleanName = res.filename.replace(/^\/+images\//i, "").split("/").pop() || res.filename;
     const newItem: MediaItem = {
       id: `upload-${Date.now()}`,
-      name: res.filename,
+      name: cleanName,
       url: res.domainUrl,
-      path: res.filename,
+      path: cleanName,
       mime_type: "image/jpeg",
       size_bytes: null,
       cloudinary_url: res.cdnUrl,
       previewDataUrl: res.previewDataUrl,
       savedToDisk: true,
     };
-    setLinkFileName(res.filename);
+    setLinkFileName(cleanName);
+    setDiskImages((prev) => [
+      { fileName: cleanName, title: cleanName.replace(/\.[^/.]+$/, "").replace(/[-_]+/g, " "), category: "Tech & Articles" },
+      ...prev.filter((d) => d.fileName !== cleanName),
+    ]);
     setItems((prev) => [newItem, ...prev.filter((x) => x.url !== newItem.url)]);
     loadDiskImages();
     setSelectedTab("library");
@@ -269,100 +273,60 @@ const MediaAdmin = () => {
       setBusy(true);
 
       const newUploadedItems: MediaItem[] = [];
+      const newDiskEntries: DiskImageEntry[] = [];
 
       try {
         for (const file of Array.from(files)) {
-          const rawExt = (file.name.split(".").pop() || "jpg").toLowerCase();
-          const baseName =
-            file.name.replace(/\.[^/.]+$/, "").replace(/[^a-zA-Z0-9_-]/g, "-").toLowerCase() || "photo";
-          const uniqueSlug = `${baseName}-${Date.now().toString(36).slice(-4)}`;
-          const uniqueFileName = `${uniqueSlug}.${rawExt}`;
-          const domainUrl = toDomainImageLink(uniqueFileName, connectedOrigin);
-
           toast.info(`Uploading "${file.name}"...`);
 
-          const dataUrl = await new Promise<string>((resolve) => {
-            const r = new FileReader();
-            r.onload = () => resolve(String(r.result || ""));
-            r.onerror = () => resolve("");
-            r.readAsDataURL(file);
-          });
-
-          let savedToDisk = false;
-          let savedToCloud = false;
-          let resolvedLocalPath = `/images/${uniqueFileName}`;
-          let resolvedDomainUrl = domainUrl;
-          if (dataUrl) {
-            try {
-              const saveRes = await fetch("/api/save-image", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                  fileName: uniqueFileName,
-                  dataUrl,
-                  publicId: uniqueSlug,
-                }),
-              });
-              if (saveRes.ok) {
-                const json = await saveRes.json();
-                savedToDisk = json?.persistedToDisk !== undefined ? Boolean(json.persistedToDisk) : Boolean(json?.success);
-                savedToCloud = Boolean(json?.persistedToCloud);
-                if (json?.localPath) resolvedLocalPath = json.localPath;
-                if (json?.domainUrl) resolvedDomainUrl = json.domainUrl;
-              }
-            } catch (_saveErr) {
-              console.warn("Local save notice:", _saveErr);
-            }
-          }
-
-          let cloudinaryRes: any = null;
-          try {
-            cloudinaryRes = await uploadImageToCloudinary(file, uniqueSlug);
-          } catch (cErr: any) {
-            console.warn("Cloudinary upload notice:", cErr);
-          }
+          const uploaded = await uploadPhotoToConnectedDomain(file, connectedOrigin);
+          const {
+            fileName: safeFileName,
+            publicId: uniqueSlug,
+            domainUrl: resolvedDomainUrl,
+            cdnUrl,
+            assetId,
+            persistedToDisk,
+            persistedToCloud,
+          } = uploaded;
 
           const mediaItem: MediaItem = {
-            id: cloudinaryRes?.asset_id || `local-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
+            id: assetId || `local-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
             name: file.name,
-            url: savedToDisk || savedToCloud ? resolvedDomainUrl : cloudinaryRes?.cdn_optimized_url || resolvedDomainUrl,
-            path: resolvedLocalPath,
+            url: resolvedDomainUrl,
+            path: safeFileName,
             mime_type: file.type || "image/jpeg",
             size_bytes: file.size,
-            cloudinary_url: cloudinaryRes?.cdn_optimized_url || cloudinaryRes?.secure_url,
-            previewDataUrl: !savedToDisk && !savedToCloud && dataUrl && dataUrl.length < 350000 ? dataUrl : undefined,
-            savedToDisk: savedToDisk || savedToCloud,
+            cloudinary_url: cdnUrl,
+            savedToDisk: persistedToDisk || persistedToCloud,
           };
 
           newUploadedItems.push(mediaItem);
-
-          registerMediaInRegistry({
-            slug: uniqueFileName,
-            publicId: uniqueSlug,
-            cloudinaryUrl: mediaItem.cloudinary_url || domainUrl,
-            domainUrl,
-            name: file.name,
+          newDiskEntries.push({
+            fileName: safeFileName,
+            title: file.name.replace(/\.[^/.]+$/, "").replace(/[-_]+/g, " "),
+            size: file.size,
+            category: "Tech & Articles",
           });
 
-          if (user) {
-            try {
-              const path = `${user.id}/${Date.now()}-${uniqueFileName}`;
-              const { error: upErr } = await supabase.storage.from("media").upload(path, file, { contentType: file.type });
-              if (!upErr) {
-                const { data: pub } = supabase.storage.from("media").getPublicUrl(path);
-                await supabase.from("media").insert({
-                  name: file.name,
-                  url: pub?.publicUrl || domainUrl,
-                  path,
-                  mime_type: file.type,
-                  size_bytes: file.size,
-                  uploaded_by: user.id,
-                });
-              }
-            } catch (_err) {
-              // Non-blocking
+          try {
+            const { error: upErr } = await supabase.storage
+              .from("media")
+              .upload(safeFileName, file, { upsert: true, contentType: file.type });
+            if (!upErr) {
+              await supabase.from("media").insert({
+                name: file.name,
+                url: resolvedDomainUrl,
+                path: safeFileName,
+                mime_type: file.type,
+                size_bytes: file.size,
+                uploaded_by: user?.id || null,
+              });
             }
+          } catch (_err) {
+            // Non-blocking
           }
+          void uniqueSlug;
         }
 
         try {
@@ -377,10 +341,17 @@ const MediaAdmin = () => {
           void _e;
         }
 
+        if (newDiskEntries[0]) {
+          setLinkFileName(newDiskEntries[0].fileName);
+        }
+        setDiskImages((prev) => {
+          const names = new Set(newDiskEntries.map((d) => d.fileName));
+          return [...newDiskEntries, ...prev.filter((d) => !names.has(d.fileName))];
+        });
         setItems((prev) => [...newUploadedItems, ...prev]);
         loadDiskImages();
         setSelectedTab("library");
-        toast.success(`Upload completed! Only your uploaded photo is shown.`);
+        toast.success(`Upload completed! Domain link ready under /images/.`);
       } catch (e: any) {
         toast.error(`Upload error: ${e.message || "Unknown error"}`);
       } finally {
@@ -1031,14 +1002,16 @@ const MediaAdmin = () => {
         <TabsContent value="library" className="space-y-4">
           <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
             {items.map((m) => {
-              const fileName = m.path || m.name || "photo.jpg";
-              const cleanFileName = fileName.includes(".") ? fileName : `${fileName}.jpg`;
+              const rawCandidate = (m.path || m.url || m.name || "photo.jpg")
+                .split("?")[0]
+                .replace(/^https?:\/\/[^/]+/i, "")
+                .replace(/^\/+images\//i, "")
+                .split("/")
+                .pop() || "photo.jpg";
+              const cleanFileName = rawCandidate.includes(".") ? rawCandidate : `${rawCandidate}.jpg`;
               const folderPath = `/images/${cleanFileName}`;
               const fullDomainUrl = toDomainImageLink(cleanFileName, connectedOrigin);
-              const localSrc =
-                m.savedToDisk !== false
-                  ? folderPath
-                  : (m.cloudinary_url || resolveMediaUrl(m.url) || m.previewDataUrl || folderPath);
+              const localSrc = folderPath;
               const isImage = !m.mime_type || m.mime_type.startsWith("image/");
               const isVideo = m.mime_type?.startsWith("video/");
 
@@ -1065,7 +1038,12 @@ const MediaAdmin = () => {
                         src={localSrc}
                         alt={m.name}
                         className="max-w-full max-h-full object-contain"
-                        onError={(e) => handleUploadedImageError(e.currentTarget, m.url)}
+                        onError={(e) =>
+                          handleUploadedImageError(
+                            e.currentTarget,
+                            m.cloudinary_url || m.previewDataUrl || m.url
+                          )
+                        }
                       />
                     ) : isVideo ? (
                       <video src={localSrc} className="max-w-full max-h-full object-contain" />
@@ -1081,6 +1059,9 @@ const MediaAdmin = () => {
                     <div className="text-xs truncate font-semibold text-[#202124]" title={m.name}>
                       {m.name}
                     </div>
+                    <div className="text-[11px] font-mono text-[#137333] truncate" title={folderPath}>
+                      {folderPath}
+                    </div>
                     <div className="text-[11px] font-mono text-[#1a73e8] truncate" title={fullDomainUrl}>
                       {fullDomainUrl}
                     </div>
@@ -1090,9 +1071,9 @@ const MediaAdmin = () => {
                         size="sm"
                         variant="outline"
                         className="h-7 px-2 text-xs border-[#dadce0] text-[#3c4043] hover:bg-[#f1f3f4] shrink-0"
-                        title="Open photo"
+                        title="Open domain photo"
                       >
-                        <a href={localSrc} target="_blank" rel="noopener noreferrer">
+                        <a href={fullDomainUrl} target="_blank" rel="noopener noreferrer">
                           <ExternalLink size={11} className="mr-1" /> Open
                         </a>
                       </Button>
@@ -1104,7 +1085,15 @@ const MediaAdmin = () => {
                         }`}
                       >
                         {copiedKey === `lib-${m.id}` ? <Check size={11} className="mr-1" /> : <Copy size={11} className="mr-1" />}
-                        Copy
+                        Domain
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => copyText(folderPath, "Folder Path", `lib-p-${m.id}`)}
+                        className="h-7 px-2 text-xs border-[#ceead6] text-[#137333] hover:bg-[#e6f4ea]"
+                      >
+                        {copiedKey === `lib-p-${m.id}` ? <Check size={11} /> : "Path"}
                       </Button>
                       <Button
                         size="icon"

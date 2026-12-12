@@ -6,8 +6,8 @@ import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Upload, X, Image as ImageIcon, Library, Loader2, Plus } from "lucide-react";
 import { toast } from "sonner";
-import { toSiteMediaUrl, resolveMediaUrl } from "@/lib/mediaUrl";
-import { uploadImageToCloudinary, toDomainImageLink } from "@/lib/cloudinary";
+import { toSiteMediaUrl, resolveMediaUrl, toFolderImagePath } from "@/lib/mediaUrl";
+import { uploadPhotoToConnectedDomain } from "@/lib/cloudinary";
 
 interface MediaRow { id: string; name: string; url: string; path: string; mime_type: string | null; }
 
@@ -53,71 +53,36 @@ async function compressImageToDataUrl(file: File): Promise<string> {
 }
 
 async function uploadFile(file: File, userId: string): Promise<string> {
-  const ext = (file.name.split(".").pop() || "jpg").toLowerCase();
-  const baseClean = file.name
-    .replace(/\.[^/.]+$/, "")
-    .replace(/[^a-zA-Z0-9_-]/g, "-")
-    .toLowerCase() || "photo";
-  const uniqueSlug = `${baseClean}-${Date.now().toString(36).slice(-4)}`;
-  const safe = `${uniqueSlug}.${ext}`;
-  const domainUrl = toDomainImageLink(safe);
+  const [previewBackup, uploaded] = await Promise.all([
+    compressImageToDataUrl(file),
+    uploadPhotoToConnectedDomain(file),
+  ]);
 
-  // 1. Read file and save directly to /public/images/
-  const dataUrl = await new Promise<string>((resolve) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result || ""));
-    reader.onerror = () => resolve("");
-    reader.readAsDataURL(file);
-  });
+  const {
+    fileName: safe,
+    publicId: uniqueSlug,
+    localPath,
+    domainUrl,
+    cdnUrl,
+    persistedToDisk,
+    persistedToCloud,
+  } = uploaded;
 
-  let savedToDisk = false;
-  let savedToCloud = false;
-  let resolvedPath = `/images/${safe}`;
-  if (dataUrl) {
-    try {
-      const saveRes = await fetch("/api/save-image", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ fileName: safe, dataUrl, publicId: uniqueSlug }),
-      });
-      if (saveRes.ok) {
-        const json = await saveRes.json();
-        savedToDisk = json?.persistedToDisk !== undefined ? Boolean(json.persistedToDisk) : Boolean(json?.success);
-        savedToCloud = Boolean(json?.persistedToCloud);
-        if (json?.localPath) resolvedPath = json.localPath;
-      }
-    } catch (_saveErr) {
-      void _saveErr;
-    }
-  }
+  const persisted = persistedToDisk || persistedToCloud;
 
-  // 2. Upload to Cloudinary for global CDN delivery
-  let cdnUrl = "";
-  try {
-    const cldRes = await uploadImageToCloudinary(file, uniqueSlug);
-    if (cldRes?.cdn_optimized_url || cldRes?.secure_url) {
-      cdnUrl = cldRes.cdn_optimized_url || cldRes.secure_url;
-    }
-  } catch (cErr) {
-    console.warn("Cloudinary direct upload note:", cErr);
-  }
-
-  const previewBackup = !savedToDisk && !savedToCloud ? await compressImageToDataUrl(file) : "";
-  const localUrl = savedToDisk || savedToCloud ? resolvedPath : cdnUrl || resolvedPath;
-
-  // 3. Cache exact uploaded photo in localStorage
+  // 1. Cache uploaded photo in localStorage with connected-domain /images/ path
   try {
     const mediaItem = {
       id: `local-${Date.now()}-${uniqueSlug}`,
       name: file.name,
       url: domainUrl,
-      localUrl,
+      localUrl: localPath,
       path: safe,
       mime_type: file.type,
       size_bytes: file.size,
       cloudinary_url: cdnUrl,
-      previewDataUrl: previewBackup || undefined,
-      savedToDisk,
+      previewDataUrl: !persisted ? previewBackup || undefined : undefined,
+      savedToDisk: persisted,
     };
     const raw = localStorage.getItem("shinha_media_items");
     const list = raw ? JSON.parse(raw) : [];
@@ -127,25 +92,26 @@ async function uploadFile(file: File, userId: string): Promise<string> {
     void _e;
   }
 
-  // 4. Optional Supabase storage backup
-  const path = `${userId || "admin"}/${Date.now()}-${safe}`;
+  // 2. Optional Supabase Storage backup at root filename key + public.media row
   try {
-    const { error: upErr } = await supabase.storage.from("media").upload(path, file, { upsert: false, contentType: file.type });
+    const { error: upErr } = await supabase.storage
+      .from("media")
+      .upload(safe, file, { upsert: true, contentType: file.type });
     if (!upErr) {
       await supabase.from("media").insert({
         name: file.name,
-        url: localUrl,
-        path,
+        url: domainUrl,
+        path: safe,
         mime_type: file.type,
         size_bytes: file.size,
-        uploaded_by: userId || null,
+        uploaded_by: userId && userId !== "admin" ? userId : null,
       });
     }
   } catch (_e) {
     // Non-blocking
   }
 
-  return savedToDisk ? localUrl : (cdnUrl || localUrl);
+  return localPath;
 }
 
 /** Single-image picker with drag/drop, file upload, URL input, and library browser. */
@@ -381,7 +347,7 @@ function MediaLibraryDialog({ open, onOpenChange, onSelect, onSelectMany, multi,
         const sbRows = (data as MediaRow[]) || [];
         const map = new Map<string, MediaRow>();
         for (const r of [...localRows, ...folderRows, ...sbRows]) {
-          const normUrl = toSiteMediaUrl(r.url);
+          const normUrl = toFolderImagePath(toSiteMediaUrl(r.url));
           if (normUrl && !map.has(normUrl)) {
             map.set(normUrl, { ...r, url: normUrl });
           }
@@ -390,7 +356,7 @@ function MediaLibraryDialog({ open, onOpenChange, onSelect, onSelectMany, multi,
       } catch {
         const map = new Map<string, MediaRow>();
         for (const r of [...localRows, ...folderRows]) {
-          const normUrl = toSiteMediaUrl(r.url);
+          const normUrl = toFolderImagePath(toSiteMediaUrl(r.url));
           if (normUrl && !map.has(normUrl)) map.set(normUrl, { ...r, url: normUrl });
         }
         setItems(Array.from(map.values()));
@@ -413,7 +379,7 @@ function MediaLibraryDialog({ open, onOpenChange, onSelect, onSelectMany, multi,
         <div className="overflow-y-auto grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2 flex-1">
           {filtered.length === 0 && <div className="col-span-full text-center text-muted-foreground p-6 text-sm">No media found. Upload a photo first.</div>}
           {filtered.map((m) => {
-            const url = toSiteMediaUrl(m.url);
+            const url = toFolderImagePath(toSiteMediaUrl(m.url));
             const isPicked = picked.includes(url);
             return (
               <button key={m.id} type="button"

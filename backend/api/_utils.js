@@ -1,19 +1,23 @@
 import fs from "node:fs";
 import path from "node:path";
 
-const DEFAULT_SUPABASE_URL =
+export const DEFAULT_SUPABASE_URL =
   process.env.VITE_SUPABASE_URL ||
   process.env.NEXT_PUBLIC_SUPABASE_URL ||
   "https://hpnndbmyibbgrlskskyt.supabase.co";
 
-const DEFAULT_SUPABASE_KEY =
+export const DEFAULT_SUPABASE_KEY =
   process.env.SUPABASE_SERVICE_ROLE_KEY ||
   process.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
   process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
   "sb_publishable_1Cio41beIHbD61Vj7AnQMA_6kSM5pI7";
 
+export const DEFAULT_CLOUDINARY_CLOUD_NAME =
+  process.env.VITE_CLOUDINARY_CLOUD_NAME || "borle8go";
+
 export const TMP_MANIFEST_PATH = "/tmp/vercel-runtime-images.json";
 export const TMP_REGISTRY_PATH = "/tmp/vercel-media-registry.json";
+export const TMP_IMAGES_DIR = "/tmp/vercel-images";
 
 export function setCorsHeaders(res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
@@ -66,10 +70,11 @@ export async function readJsonBody(req) {
 }
 
 export function sanitizeImageFileName(fileName) {
-  const raw = String(fileName || "photo.jpg")
-    .split("/")
-    .pop()
-    ?.split("?")[0] || "photo.jpg";
+  const raw =
+    String(fileName || "photo.jpg")
+      .split("/")
+      .pop()
+      ?.split("?")[0] || "photo.jpg";
   const safe = raw.replace(/[^a-zA-Z0-9._-]/g, "-");
   return safe.includes(".") ? safe : `${safe}.jpg`;
 }
@@ -113,10 +118,49 @@ export async function loadManifestFiles(origin) {
   const baseFiles = Array.isArray(parsed?.files) ? parsed.files : [];
   const runtimeFiles = readJsonSafe(TMP_MANIFEST_PATH, []);
 
+  // Best-effort include uploaded media records from Supabase public.media
+  const dbFiles = [];
+  if (DEFAULT_SUPABASE_URL && DEFAULT_SUPABASE_KEY) {
+    try {
+      const dbRes = await fetch(
+        `${DEFAULT_SUPABASE_URL.replace(/\/+$/, "")}/rest/v1/media?select=name,path,url,size_bytes&order=created_at.desc&limit=100`,
+        {
+          headers: {
+            apikey: DEFAULT_SUPABASE_KEY,
+            Authorization: `Bearer ${DEFAULT_SUPABASE_KEY}`,
+          },
+        }
+      );
+      if (dbRes.ok) {
+        const rows = await dbRes.json();
+        if (Array.isArray(rows)) {
+          for (const row of rows) {
+            const candidate = row?.path || row?.url || row?.name;
+            if (!candidate) continue;
+            const fileName = sanitizeImageFileName(candidate);
+            dbFiles.push({
+              fileName,
+              size: row.size_bytes || undefined,
+              localPath: `/images/${fileName}`,
+              title: row.name || fileName.replace(/\.[^/.]+$/, "").replace(/[-_.]+/g, " "),
+              category: "Uploaded",
+            });
+          }
+        }
+      }
+    } catch {
+      // ignore non-blocking Supabase query failure
+    }
+  }
+
   const mergedMap = new Map();
-  for (const item of [...baseFiles, ...(Array.isArray(runtimeFiles) ? runtimeFiles : [])]) {
+  for (const item of [
+    ...baseFiles,
+    ...dbFiles,
+    ...(Array.isArray(runtimeFiles) ? runtimeFiles : []),
+  ]) {
     if (!item?.fileName) continue;
-    const localPath = item.localPath || `/images/${item.fileName}`;
+    const localPath = `/images/${sanitizeImageFileName(item.fileName)}`;
     mergedMap.set(item.fileName, {
       ...item,
       localPath,
@@ -145,7 +189,7 @@ export async function uploadBufferToSupabaseMedia(fileName, buffer, contentType)
     });
     if (res.ok) {
       return {
-        proxyPath: `/media/${fileName}`,
+        proxyPath: `/images/${fileName}`,
         publicUrl: `${DEFAULT_SUPABASE_URL.replace(/\/+$/, "")}/storage/v1/object/public/media/${encodeURIComponent(fileName)}`,
       };
     }
@@ -155,7 +199,14 @@ export async function uploadBufferToSupabaseMedia(fileName, buffer, contentType)
   return null;
 }
 
-export async function saveImageAsset({ fileName, buffer, origin, sourceUrl, title }) {
+export async function saveImageAsset({
+  fileName,
+  buffer,
+  origin,
+  sourceUrl,
+  title,
+  cloudinaryUrl,
+}) {
   const safeName = sanitizeImageFileName(fileName);
   const contentType = guessMimeType(safeName);
   let persistedToDisk = false;
@@ -171,15 +222,46 @@ export async function saveImageAsset({ fileName, buffer, origin, sourceUrl, titl
     }
   }
 
+  // Always cache binary to /tmp/vercel-images for immediate domain /images/<file> reads
+  try {
+    fs.mkdirSync(TMP_IMAGES_DIR, { recursive: true });
+    fs.writeFileSync(path.join(TMP_IMAGES_DIR, safeName), buffer);
+  } catch {
+    // ignore /tmp write failure
+  }
+
   let cloudResult = null;
   if (!persistedToDisk || process.env.VERCEL) {
     cloudResult = await uploadBufferToSupabaseMedia(safeName, buffer, contentType);
   }
 
-  const localPath = persistedToDisk
-    ? `/images/${safeName}`
-    : cloudResult?.proxyPath || `/images/${safeName}`;
+  // Unified connected-domain URL under /images/<safeName> everywhere (localhost + Vercel)
+  const localPath = `/images/${safeName}`;
   const domainUrl = `${origin}${localPath}`;
+
+  // Best-effort persist record to Supabase public.media with domainUrl
+  if (DEFAULT_SUPABASE_URL && DEFAULT_SUPABASE_KEY && (!persistedToDisk || process.env.VERCEL)) {
+    try {
+      await fetch(`${DEFAULT_SUPABASE_URL.replace(/\/+$/, "")}/rest/v1/media`, {
+        method: "POST",
+        headers: {
+          apikey: DEFAULT_SUPABASE_KEY,
+          Authorization: `Bearer ${DEFAULT_SUPABASE_KEY}`,
+          "Content-Type": "application/json",
+          Prefer: "return=minimal",
+        },
+        body: JSON.stringify({
+          name: title || safeName,
+          url: domainUrl,
+          path: safeName,
+          mime_type: contentType,
+          size_bytes: buffer.length,
+        }),
+      });
+    } catch {
+      // non-fatal DB record error
+    }
+  }
 
   const entry = {
     fileName: safeName,
@@ -200,11 +282,29 @@ export async function saveImageAsset({ fileName, buffer, origin, sourceUrl, titl
     // ignore /tmp write failure
   }
 
+  if (cloudinaryUrl || sourceUrl) {
+    try {
+      const regList = readJsonSafe(TMP_REGISTRY_PATH, []);
+      const filtered = Array.isArray(regList) ? regList.filter((x) => x.slug !== safeName) : [];
+      filtered.unshift({
+        slug: safeName,
+        publicId: safeName.replace(/\.[^/.]+$/, ""),
+        domainUrl,
+        ...(cloudinaryUrl ? { cloudinaryUrl } : {}),
+        ...(sourceUrl ? { sourceUrl } : {}),
+        name: entry.title,
+      });
+      fs.writeFileSync(TMP_REGISTRY_PATH, JSON.stringify(filtered.slice(0, 200), null, 2), "utf-8");
+    } catch {
+      // ignore /tmp registry write error
+    }
+  }
+
   return {
     fileName: safeName,
     localPath,
     domainUrl,
-    storageUrl: cloudResult?.proxyPath || "",
+    storageUrl: cloudResult?.publicUrl || "",
     supabasePublicUrl: cloudResult?.publicUrl || "",
     persistedToDisk,
     persistedToCloud: Boolean(cloudResult),

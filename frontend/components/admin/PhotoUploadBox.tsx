@@ -2,7 +2,8 @@ import { useState, useRef } from "react";
 import { Upload, Check, Copy, ExternalLink, Loader2, CheckCircle2, X, Image as ImageIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { uploadImageToCloudinary, registerMediaInRegistry, toDomainImageLink } from "@/lib/cloudinary";
+import { supabase } from "@/integrations/supabase/client";
+import { uploadPhotoToConnectedDomain, toDomainImageLink } from "@/lib/cloudinary";
 import { resolveMediaUrl, handleUploadedImageError, buildHtmlImgTag, toFolderImagePath } from "@/lib/mediaUrl";
 
 export interface UploadResult {
@@ -99,126 +100,89 @@ export function PhotoUploadBox({
     setImgFailed(false);
 
     try {
-      const ext = (file.name.split(".").pop() || "jpg").toLowerCase();
-      const baseClean =
-        file.name
-          .replace(/\.[^/.]+$/, "")
-          .replace(/[^a-zA-Z0-9_-]/g, "-")
-          .toLowerCase() || "photo";
-      const uniqueSlug = `${baseClean}-${Date.now().toString(36).slice(-4)}`;
-      const uniqueFileName = `${uniqueSlug}.${ext}`;
-      const domainUrl = toDomainImageLink(uniqueFileName);
-      const localUrl = `/images/${uniqueFileName}`;
+      const [previewBackup, uploaded] = await Promise.all([
+        createCompactPreviewDataUrl(file),
+        uploadPhotoToConnectedDomain(file),
+      ]);
 
-      // 1. Read exact original file for full-quality disk save into public/images/
-      const fullDataUrl = await new Promise<string>((resolve) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result || ""));
-        reader.onerror = () => resolve("");
-        reader.readAsDataURL(file);
-      });
+      const {
+        fileName: uniqueFileName,
+        publicId: uniqueSlug,
+        localPath: resolvedLocalPath,
+        domainUrl: resolvedDomainUrl,
+        cdnUrl,
+        persistedToDisk,
+        persistedToCloud,
+      } = uploaded;
 
-      const previewBackup = await createCompactPreviewDataUrl(file);
-
-      // 2. Save full file via /api/save-image (writes to public/images/ locally, or Supabase Storage /media/ on Vercel)
-      let savedToDisk = false;
-      let savedToCloud = false;
-      let resolvedLocalPath = localUrl;
-      let resolvedDomainUrl = domainUrl;
-      if (fullDataUrl) {
-        try {
-          const saveRes = await fetch("/api/save-image", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              fileName: uniqueFileName,
-              dataUrl: fullDataUrl,
-              publicId: uniqueSlug,
-            }),
-          });
-          if (saveRes.ok) {
-            const json = await saveRes.json();
-            savedToDisk = json?.persistedToDisk !== undefined ? Boolean(json.persistedToDisk) : Boolean(json?.success);
-            savedToCloud = Boolean(json?.persistedToCloud);
-            if (json?.localPath) resolvedLocalPath = json.localPath;
-            if (json?.domainUrl) resolvedDomainUrl = json.domainUrl;
-          }
-        } catch (_saveErr) {
-          console.warn("Direct /api/save-image save notice:", _saveErr);
-        }
-      }
-
-      // 3. Upload to Cloudinary for global CDN backup
-      let cdnUrl = "";
+      // Best-effort Supabase storage upload at root filename key + public.media record with connected domain URL
       try {
-        const cldRes = await uploadImageToCloudinary(file, uniqueSlug);
-        if (cldRes?.cdn_optimized_url || cldRes?.secure_url) {
-          cdnUrl = cldRes.cdn_optimized_url || cldRes.secure_url;
+        const { error: sbErr } = await supabase.storage
+          .from("media")
+          .upload(uniqueFileName, file, { upsert: true, contentType: file.type });
+        if (!sbErr) {
+          await supabase.from("media").insert({
+            name: file.name,
+            url: resolvedDomainUrl,
+            path: uniqueFileName,
+            mime_type: file.type,
+            size_bytes: file.size,
+          });
         }
-      } catch (cldErr) {
-        console.warn("Cloudinary CDN upload notice:", cldErr);
+      } catch {
+        // non-blocking
       }
 
-      const persistedRemotely = savedToDisk || savedToCloud;
-      const finalPreviewSrc = persistedRemotely ? resolvedLocalPath : (cdnUrl || previewBackup || resolvedLocalPath);
-      const finalReturnPath = savedToDisk
+      const persistedRemotely = persistedToDisk || persistedToCloud;
+      const finalPreviewSrc = persistedRemotely
         ? resolvedLocalPath
-        : savedToCloud
-        ? resolvedLocalPath
-        : cdnUrl || resolvedLocalPath;
+        : previewBackup || cdnUrl || resolvedLocalPath;
+
       setUploadedPhoto({
         filename: uniqueFileName,
         domainUrl: resolvedDomainUrl,
-        localUrl: finalReturnPath,
+        localUrl: resolvedLocalPath,
         previewSrc: finalPreviewSrc,
       });
 
-      // 4. Persist to localStorage registry using direct /images/ path + domain link
+      // Persist clean connected-domain record to localStorage
       try {
         const mediaItem = {
           id: `upload-${Date.now()}-${uniqueSlug}`,
           name: file.name,
-          url: domainUrl,
-          localUrl,
+          url: resolvedDomainUrl,
+          localUrl: resolvedLocalPath,
           path: uniqueFileName,
           mime_type: file.type,
           size_bytes: file.size,
           cloudinary_url: cdnUrl,
-          previewDataUrl: !savedToDisk && previewBackup ? previewBackup : undefined,
-          savedToDisk,
+          previewDataUrl: !persistedRemotely && previewBackup ? previewBackup : undefined,
+          savedToDisk: persistedRemotely,
           created_at: new Date().toISOString(),
         };
 
         const raw = localStorage.getItem("shinha_media_items");
         const list = raw ? JSON.parse(raw) : [];
-        const updated = [mediaItem, ...list.filter((x: any) => x.url !== domainUrl)];
+        const updated = [mediaItem, ...list.filter((x: any) => x.url !== resolvedDomainUrl)];
         localStorage.setItem("shinha_media_items", JSON.stringify(updated.slice(0, 60)));
         localStorage.setItem("shinha_last_uploaded_photo", JSON.stringify(mediaItem));
-
-        registerMediaInRegistry({
-          slug: uniqueFileName,
-          publicId: uniqueSlug,
-          cloudinaryUrl: cdnUrl || domainUrl,
-          domainUrl,
-          name: file.name,
-        });
       } catch (_storageErr) {
         void _storageErr;
       }
 
-      const htmlImgTag = buildHtmlImgTag(finalReturnPath, uniqueSlug, false);
+      const htmlImgTag = buildHtmlImgTag(resolvedLocalPath, uniqueSlug, false);
       const result: UploadResult = {
         filename: uniqueFileName,
         domainUrl: resolvedDomainUrl,
-        localUrl: finalReturnPath,
+        localUrl: resolvedLocalPath,
         htmlImgTag,
         cdnUrl,
-        previewDataUrl: !persistedRemotely ? (fullDataUrl || previewBackup) : undefined,
+        previewDataUrl: !persistedRemotely ? previewBackup : undefined,
       };
 
-      toast.success(`Saved to ${finalReturnPath}`);
+      toast.success(`Domain photo link created: ${resolvedDomainUrl}`);
       onUploadSuccess?.(result);
-      onApply?.(finalReturnPath);
+      onApply?.(resolvedLocalPath);
     } catch (err: any) {
       toast.error(err?.message || "Failed to upload photo");
     } finally {

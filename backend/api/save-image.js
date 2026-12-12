@@ -20,7 +20,7 @@ export default async function handler(req, res) {
   }
 
   try {
-    const { fileName, base64, dataUrl, title } = await readJsonBody(req);
+    const { fileName, base64, dataUrl, title, cloudinaryUrl, sourceUrl } = await readJsonBody(req);
     if (!fileName) {
       sendJson(res, 400, { success: false, error: "fileName is required" });
       return;
@@ -43,7 +43,14 @@ export default async function handler(req, res) {
     }
 
     const buffer = Buffer.from(rawBase64, "base64");
-    const result = await saveImageAsset({ fileName, buffer, origin, title });
+    const result = await saveImageAsset({
+      fileName,
+      buffer,
+      origin,
+      title,
+      cloudinaryUrl,
+      sourceUrl,
+    });
 
     sendJson(res, 200, {
       success: true,

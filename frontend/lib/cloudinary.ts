@@ -202,7 +202,8 @@ export interface CloudinaryUploadResult {
 export async function uploadImageToCloudinary(
   file: File | Blob,
   customPublicId?: string,
-  folder?: string
+  folder?: string,
+  skipServerSave = false
 ): Promise<CloudinaryUploadResult> {
   const timestamp = Math.floor(Date.now() / 1000);
   const params: Record<string, string> = { timestamp: String(timestamp) };
@@ -249,24 +250,26 @@ export async function uploadImageToCloudinary(
   const media_redirect_url = domain_url;
   const localhost_url = domain_url;
 
-  // Save directly to /public/images/ folder via server API
-  try {
-    if (typeof window !== "undefined" && file instanceof Blob) {
-      const reader = new FileReader();
-      reader.onload = () => {
-        const b64 = (reader.result || "").toString().split(";base64,").pop();
-        if (b64) {
-          fetch("/api/save-image", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ fileName: cleanFilename, base64: b64 }),
-          }).catch(() => {});
-        }
-      };
-      reader.readAsDataURL(file);
+  if (!skipServerSave) {
+    // Save directly to /public/images/ folder via server API
+    try {
+      if (typeof window !== "undefined" && file instanceof Blob && file.size <= 2_800_000) {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const b64 = (reader.result || "").toString().split(";base64,").pop();
+          if (b64) {
+            fetch("/api/save-image", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ fileName: cleanFilename, base64: b64 }),
+            }).catch(() => {});
+          }
+        };
+        reader.readAsDataURL(file);
+      }
+    } catch (_e) {
+      void _e;
     }
-  } catch (_e) {
-    void _e;
   }
   const cdn_optimized_url = `https://res.cloudinary.com/${CLOUDINARY_CONFIG.cloudName}/image/upload/f_auto,q_auto/${returnedPublicId}`;
   const fetch_url = `https://res.cloudinary.com/${CLOUDINARY_CONFIG.cloudName}/image/fetch/f_auto,q_auto/${media_redirect_url}`;
@@ -294,6 +297,130 @@ export async function uploadImageToCloudinary(
     localhost_url,
     cdn_optimized_url,
     fetch_url,
+  };
+}
+
+export async function readFileAsUploadDataUrl(file: File, maxBytes = 2_600_000): Promise<string> {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const raw = String(reader.result || "");
+      if (!file.type.startsWith("image/") || file.type === "image/svg+xml" || raw.length <= maxBytes) {
+        resolve(raw);
+        return;
+      }
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        let { width, height } = img;
+        const MAX = 1600;
+        if (width > MAX || height > MAX) {
+          if (width > height) {
+            height = Math.round((height * MAX) / width);
+            width = MAX;
+          } else {
+            width = Math.round((width * MAX) / height);
+            height = MAX;
+          }
+        }
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        if (ctx) {
+          ctx.drawImage(img, 0, 0, width, height);
+          const outMime = file.type === "image/png" ? "image/png" : "image/jpeg";
+          resolve(canvas.toDataURL(outMime, 0.88));
+        } else {
+          resolve(raw);
+        }
+      };
+      img.onerror = () => resolve(raw);
+      img.src = raw;
+    };
+    reader.onerror = () => resolve("");
+    reader.readAsDataURL(file);
+  });
+}
+
+export interface DomainPhotoUploadOutcome {
+  fileName: string;
+  publicId: string;
+  localPath: string;
+  domainUrl: string;
+  cdnUrl: string;
+  assetId?: string;
+  persistedToDisk: boolean;
+  persistedToCloud: boolean;
+}
+
+export async function uploadPhotoToConnectedDomain(
+  file: File,
+  customOrigin?: string
+): Promise<DomainPhotoUploadOutcome> {
+  const origin = (customOrigin || getActiveSiteOrigin()).replace(/\/+$/, "");
+  const rawExt = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+  const baseClean =
+    file.name
+      .replace(/\.[^/.]+$/, "")
+      .replace(/[^a-zA-Z0-9_-]/g, "-")
+      .toLowerCase() || "photo";
+  const uniqueSlug = `${baseClean}-${Date.now().toString(36).slice(-4)}`;
+  const uniqueFileName = `${uniqueSlug}.${rawExt}`;
+
+  const [payloadDataUrl, cloudinaryAttempt] = await Promise.all([
+    readFileAsUploadDataUrl(file),
+    uploadImageToCloudinary(file, uniqueSlug, undefined, true).catch(() => null),
+  ]);
+
+  const cdnUrl = cloudinaryAttempt?.cdn_optimized_url || cloudinaryAttempt?.secure_url || "";
+  let safeFileName = uniqueFileName;
+  let localPath = `/images/${uniqueFileName}`;
+  let domainUrl = toDomainImageLink(uniqueFileName, origin);
+  let persistedToDisk = false;
+  let persistedToCloud = Boolean(cdnUrl);
+
+  if (payloadDataUrl) {
+    try {
+      const saveRes = await fetch("/api/save-image", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          fileName: uniqueFileName,
+          dataUrl: payloadDataUrl,
+          title: file.name,
+          cloudinaryUrl: cdnUrl || undefined,
+        }),
+      });
+      if (saveRes.ok) {
+        const json = await saveRes.json();
+        if (json?.fileName) safeFileName = json.fileName;
+        localPath = `/images/${safeFileName}`;
+        domainUrl = toDomainImageLink(safeFileName, origin);
+        persistedToDisk = Boolean(json?.persistedToDisk);
+        persistedToCloud = persistedToCloud || Boolean(json?.persistedToCloud) || Boolean(json?.success);
+      }
+    } catch {
+      // non-fatal if offline or serverless limit hit; Cloudinary & /api/serve-image keep /images/<file> working
+    }
+  }
+
+  registerMediaInRegistry({
+    slug: safeFileName,
+    publicId: uniqueSlug,
+    cloudinaryUrl: cdnUrl || domainUrl,
+    domainUrl,
+    name: file.name,
+  });
+
+  return {
+    fileName: safeFileName,
+    publicId: uniqueSlug,
+    localPath,
+    domainUrl,
+    cdnUrl,
+    assetId: cloudinaryAttempt?.asset_id,
+    persistedToDisk,
+    persistedToCloud,
   };
 }
 

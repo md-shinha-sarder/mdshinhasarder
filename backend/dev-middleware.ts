@@ -106,12 +106,35 @@ export function backendApiDevPlugin() {
           return;
         }
 
+        if (url === "/api/serve-image" && (req.method === "GET" || req.method === "HEAD")) {
+          try {
+            const { default: serveHandler } = await import("./api/serve-image.js");
+            await serveHandler(req, res);
+            return;
+          } catch (err: any) {
+            res.statusCode = 500;
+            res.setHeader("Content-Type", "application/json; charset=utf-8");
+            res.end(JSON.stringify({ success: false, error: err?.message || "Failed to serve image" }));
+            return;
+          }
+        }
+
+        if (url && url.startsWith("/images/") && (req.method === "GET" || req.method === "HEAD")) {
+          try {
+            const { default: serveHandler } = await import("./api/serve-image.js");
+            await serveHandler(req, res);
+            return;
+          } catch {
+            // continue to next middleware if handler fails
+          }
+        }
+
         if (url === "/api/save-image" && req.method === "POST") {
           let body = "";
           req.on("data", (chunk: any) => { body += chunk; });
           req.on("end", async () => {
             try {
-              const { fileName, base64, dataUrl } = JSON.parse(body);
+              const { fileName, base64, dataUrl, title } = JSON.parse(body);
               if (!fileName) throw new Error("fileName is required");
               const safeName = fileName.replace(/[^a-zA-Z0-9._-]/g, "-");
               const rawBase64 = base64 || (dataUrl ? dataUrl.split(";base64,").pop() : "");
@@ -132,6 +155,7 @@ export function backendApiDevPlugin() {
                 JSON.stringify({
                   success: true,
                   fileName: safeName,
+                  title: title || safeName,
                   localPath,
                   domainUrl,
                   persistedToDisk: Boolean(rawBase64),

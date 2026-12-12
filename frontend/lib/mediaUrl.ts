@@ -258,18 +258,6 @@ export function resolveMediaUrl(url?: string | null): string {
   // Handle https://<connected-domain>/images/[filename] or /images/[filename]
   const imageFile = extractSitePath(trimmed, "/images/");
   if (imageFile) {
-    const uploaded = findUploadedRegistryEntry(imageFile);
-    if (uploaded && uploaded.savedToDisk === false) {
-      if (uploaded.cloudinary_url && uploaded.cloudinary_url.includes("res.cloudinary.com")) {
-        return uploaded.cloudinary_url;
-      }
-      if (uploaded.cloudinaryUrl && uploaded.cloudinaryUrl.includes("res.cloudinary.com")) {
-        return uploaded.cloudinaryUrl;
-      }
-      if (uploaded.previewDataUrl) {
-        return uploaded.previewDataUrl;
-      }
-    }
     return `/images/${imageFile}`;
   }
 
