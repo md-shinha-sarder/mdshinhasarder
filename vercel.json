@@ -7,9 +7,9 @@
   "cleanUrls": false,
   "trailingSlash": false,
   "functions": {
-    "api/**/*.js": {
-      "maxDuration": 30,
-      "includeFiles": "{public/images-manifest.json,public/domain-image-links.json,public/posts-sync.json,public/media-registry.json,backend/api/**,backend/scripts/generate_image_sitemap.js}"
+    "api/*.js": {
+      "includeFiles": "public/*.json",
+      "excludeFiles": "public/images/**"
     }
   },
   "rewrites": [
@@ -75,7 +75,7 @@
       ]
     },
     {
-      "source": "/(images-manifest\\.json|domain-image-links\\.json)",
+      "source": "/images-manifest.json",
       "headers": [
         {
           "key": "Cache-Control",
@@ -84,7 +84,16 @@
       ]
     },
     {
-      "source": "/(.*\\.(?:ico|webp|jpg|jpeg|png|svg|gif|woff2?))",
+      "source": "/domain-image-links.json",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=300, stale-while-revalidate=86400"
+        }
+      ]
+    },
+    {
+      "source": "/(.*)\\.(ico|webp|jpg|jpeg|png|svg|gif|woff|woff2)",
       "headers": [
         {
           "key": "Cache-Control",
@@ -106,7 +115,7 @@
       ]
     },
     {
-      "source": "/(.*\\.xml)",
+      "source": "/(.*)\\.xml",
       "headers": [
         {
           "key": "Content-Type",
