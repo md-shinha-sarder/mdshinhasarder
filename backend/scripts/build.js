@@ -95,7 +95,7 @@ function writeRouteHtml(distDir, route, html) {
 }
 
 function withoutHomepageProfileSchema(html) {
-  return html.replace(
+  const result = html.replace(
     /[ \t]*<script\s+type=["']application\/ld\+json["']>([\s\S]*?)<\/script>/gi,
     (script, json) => {
       try {
@@ -105,6 +105,7 @@ function withoutHomepageProfileSchema(html) {
       }
     }
   );
+  return result.replace(/\n[ \t]+\n/g, "\n\n");
 }
 
 try {
