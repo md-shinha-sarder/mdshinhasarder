@@ -1,32 +1,49 @@
 # MD. Shinha Sarder
 
-Vite + React single-page website deployed on Vercel with pre-rendered `/p/*.html` SEO pages, `/images/` static media manifest, sitemaps, RSS/Atom feeds, and cleanly separated `frontend/`, `backend/`, and `database/` folders.
+Vite + React single-page website deployed to Cloudflare Workers. The build preserves the existing `/p/*.html` SEO pages, `/images/` media URLs, sitemaps, RSS/Atom feeds, and the canonical `https://mdshinhasarder.com` domain.
 
-## Project Structure
+## Project structure
 
 - `frontend/` — React UI, pages, components, hooks, styles, and media/SEO utilities
-- `backend/` — Serverless API handlers (`backend/api/`), Vite dev middleware (`backend/dev-middleware.ts`), build/SEO scripts (`backend/scripts/`), and Supabase Edge Functions (`backend/edge-functions/`)
-- `database/` — Supabase client & types (`database/supabase/`), SQL schemas (`database/schema/`), migrations (`database/migrations/`), and `config.toml`
-- `api/` — Root Vercel Serverless entrypoints forwarding to `backend/api/*`
-- `public/` — Static served files (`/images/*`, `/p/*.html`, manifests, sitemaps, feeds)
+- `worker/` — Cloudflare Worker API routes and route tests
+- `backend/scripts/` — Build-time image manifest, sitemap, RSS/Atom, and SEO page generation
+- `backend/edge-functions/` — Supabase Edge Functions
+- `database/` — Supabase client, types, schemas, and migrations
+- `public/` — Static assets, image manifests, SEO pages, and feeds
 
 ## Local development
 
+Use Node.js 22.19 or newer and npm:
+
 ```bash
-npm install
+npm ci
 cp .env.example .env.local
 npm run dev
 ```
 
-## Production build
+`npm run dev` starts Vite with the Cloudflare Vite plugin. The Worker APIs run in the local Workers runtime with hot reload. `npm run dev:worker` is an explicit alias.
+
+## Build and preview
 
 ```bash
 npm run build
 npm run preview
 ```
 
-## Vercel Deployment
+The production build places the static site in `dist/client` and the Worker bundle plus generated Wrangler configuration in `dist/worker`. Use `npm run deploy:dry-run` to validate the deployment bundle without publishing it.
 
-Connect this GitHub repository to a Vercel project with the repository root as the project root and `main` as the production branch. `vercel.json` configures Vite, `npm ci`, the production build (`npm run build`), the `dist` output directory, and `/api/*` serverless routing. Vercel will publish each successful push to `main`; other branches create preview deployments.
+## Cloudflare deployment
 
-Set `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, and `SITE_URL=https://mdshinhasarder.com` in **Vercel Project Settings → Environment Variables**, then redeploy. Admin photo uploads are stored in the public Supabase `media` bucket and served through the site's `/images/<filename>` URL. The media library automatically combines every stored upload with the static image manifest and makes those `/images/` paths selectable in post/page cover fields, page galleries, and the post/page content editor. Apply `database/migrations/20261212203300_admin_media_storage_upload.sql` to the Supabase project so only authenticated admins can manage media.
+1. Install Wrangler dependencies with `npm ci`.
+2. Authenticate once from a terminal with `npx wrangler login`.
+3. Check that the selected Cloudflare account is available with `npx wrangler whoami`.
+4. Deploy with `npm run deploy`.
+5. In Cloudflare, attach `mdshinhasarder.com` as a Worker Custom Domain. The domain’s DNS zone must be active in the same Cloudflare account.
+
+For automatic deployments from GitHub, add repository secrets named `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. The workflow deploys `main` and can also be started manually.
+
+`wrangler.jsonc` contains only the public Supabase URL/key and canonical site URL. Do not put a Supabase service-role key in the browser or Wrangler vars. Admin-only Worker writes verify the Supabase session and `user_roles` admin permission, then write using the caller’s session token.
+
+Set `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, and `SITE_URL=https://mdshinhasarder.com` in `.env.local` for local development and in the build environment for CI. Apply `database/migrations/20261212203300_admin_media_storage_upload.sql` in Supabase so authenticated admins can upload to the public `media` bucket.
+
+Uploaded images are stored durably in Supabase Storage and served through canonical URLs such as `https://mdshinhasarder.com/images/<filename>`. `/api/images-list` combines the generated static manifest with uploaded media metadata, so the media picker and post/page editors continue to list them.

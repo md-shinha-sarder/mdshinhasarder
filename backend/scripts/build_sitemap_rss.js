@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
  * scripts/build_sitemap_rss.js
- * Universal Node.js SEO & Feed builder for Vercel, Next.js, and Vite deployments.
- * Runs in any environment without requiring Python.
+ * Node.js SEO & feed builder for the Cloudflare Workers static asset bundle.
+ * Runs during the production build without requiring Python.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -11,7 +11,7 @@ import { generateImageSitemap } from "./generate_image_sitemap.js";
 
 const SITE_URL = (
   process.env.SITE_URL ||
-  (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "https://mdshinhasarder.com")
+  "https://mdshinhasarder.com"
 ).replace(/\/+$/, "");
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || "https://hpnndbmyibbgrlskskyt.supabase.co";
 const SUPABASE_KEY = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || "sb_publishable_1Cio41beIHbD61Vj7AnQMA_6kSM5pI7";

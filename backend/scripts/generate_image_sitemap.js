@@ -18,7 +18,7 @@ const __dirname = path.dirname(__filename);
 const ROOT_DIR = path.resolve(__dirname, "..", "..");
 const SITE_URL = (
   process.env.SITE_URL ||
-  (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "https://mdshinhasarder.com")
+  "https://mdshinhasarder.com"
 ).replace(/\/+$/, "");
 const GEO_LOCATION = "Khulna, Bangladesh";
 const LICENSE_URL = `${SITE_URL}/copyright`;

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Universal Production Build Pipeline for Vercel, Cloudflare Pages, and Local Environments
- * Runs Vite build into dist/, pre-generates Blogger-style /p/*.html physical static pages,
+ * Production build pipeline for Cloudflare Workers and local development.
+ * Runs Vite into dist/client, pre-generates Blogger-style /p/*.html static pages,
  * generates 404.html, and builds all Sitemaps and RSS/Atom Feeds.
  */
 import { execSync } from "node:child_process";
@@ -25,11 +25,11 @@ try {
   // 0. Prepare and host all SEO canonical images on mdshinhasarder.com/images/
   run("node backend/scripts/prepare_seo_images.js", "Preparing canonical SEO images on mdshinhasarder.com/images");
 
-  // 1. Build Vite SPA distribution into dist/
+  // 1. Build Vite SPA distribution into Cloudflare's static asset directory
   run("npm run build:vite", "Building Vite SPA bundle");
 
   // 2. Pre-generate physical static /p/*.html files and 404.html
-  const distDir = path.resolve("dist");
+  const distDir = path.resolve("dist", "client");
   const publicDir = path.resolve("public");
   const indexPath = path.join(distDir, "index.html");
 
@@ -81,28 +81,9 @@ try {
   }
 
   // 3. Generate SEO Sitemaps and Feeds (into both public/ and dist/)
-  run("node backend/scripts/build_sitemap_rss.js dist", "Generating SEO Sitemaps and RSS/Atom feeds");
+  run("node backend/scripts/build_sitemap_rss.js dist/client", "Generating SEO Sitemaps and RSS/Atom feeds");
 
-  // 4. Ensure Cloudflare Pages & static host redirect/header rules exist in dist/
-  const pubRedirects = path.join(publicDir, "_redirects");
-  const distRedirects = path.join(distDir, "_redirects");
-  if (fs.existsSync(pubRedirects)) {
-    fs.copyFileSync(pubRedirects, distRedirects);
-  }
-
-  const pubHeaders = path.join(publicDir, "_headers");
-  const distHeaders = path.join(distDir, "_headers");
-  if (fs.existsSync(pubHeaders)) {
-    fs.copyFileSync(pubHeaders, distHeaders);
-  }
-
-  const pubMedia = path.join(publicDir, "media");
-  const distMedia = path.join(distDir, "media");
-  if (fs.existsSync(pubMedia)) {
-    fs.cpSync(pubMedia, distMedia, { recursive: true });
-  }
-
-  console.log("\n✔ [Build Pipeline] Full Vite + Vercel production build completed successfully!\n");
+  console.log("\n✔ [Build Pipeline] Cloudflare Workers production build completed successfully!\n");
 } catch (err) {
   console.error("\n✖ [Build Pipeline] Build failed:", err.message);
   process.exit(1);

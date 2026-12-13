@@ -282,6 +282,11 @@ export async function syncAllPhotosToImagesFolder(
   const allPhotos = Array.from(photoMap.values());
   onProgress?.(`Found ${allPhotos.length} total photos. Syncing to /images/ folder...`, 20, 100);
 
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session?.access_token) {
+    throw new Error("Please sign in as an admin before syncing photos.");
+  }
+
   // 6. Send to /api/sync-photos in batches of 25 with targetOrigin
   let syncedToServer = 0;
   const batchSize = 25;
@@ -290,7 +295,10 @@ export async function syncAllPhotosToImagesFolder(
     try {
       const res = await fetch("/api/sync-photos", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${session.access_token}`,
+        },
         body: JSON.stringify({ photos: chunk, targetOrigin }),
       });
       if (res.ok) {

@@ -83,10 +83,17 @@ export function registerMediaInRegistry(item: {
 
     // Also register on local server if active
     try {
-      fetch("/api/register-media", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(item),
+      void supabase.auth.getSession().then(({ data }) => {
+        const accessToken = data.session?.access_token;
+        if (!accessToken) return;
+        return fetch("/api/register-media", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${accessToken}`,
+          },
+          body: JSON.stringify(item),
+        });
       }).catch(() => {});
     } catch (_err) {
       void _err;

@@ -112,8 +112,7 @@ async function runWithConcurrency(tasks, concurrency = 8) {
 }
 
 async function prepareImages() {
-  const siteOrigin = process.env.SITE_URL
-    || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "https://mdshinhasarder.com");
+  const siteOrigin = process.env.SITE_URL || "https://mdshinhasarder.com";
   console.log(`▶ [SEO Images] Preparing and saving all photos into public/images/ (origin: ${siteOrigin})...`);
 
   const metaByFile = new Map();
