@@ -196,7 +196,7 @@ const MediaAdmin = () => {
         }
       }
     } catch {
-      // fallback to static manifest on production/Vercel hosts
+      // fallback to the generated static manifest when the API is unavailable
     }
 
     try {

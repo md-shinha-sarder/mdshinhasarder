@@ -165,7 +165,6 @@ function isSiteDomainHost(hostname: string): boolean {
     host === "localhost" ||
     host === "127.0.0.1" ||
     (Boolean(activeHost) && host === activeHost) ||
-    host.endsWith(".vercel.app") ||
     host.endsWith(".run.app")
   );
 }
