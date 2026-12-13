@@ -384,7 +384,7 @@ const PostDetailContent = () => {
             <script type="application/ld+json">
               {JSON.stringify({
                 "@context": "https://schema.org",
-                "@type": "NewsArticle",
+                "@type": "BlogPosting",
                 mainEntityOfPage: { "@type": "WebPage", "@id": canonical },
                 headline: (post.title || "").slice(0, 110),
                 description: cleanDesc,

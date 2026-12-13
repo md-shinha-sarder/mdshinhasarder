@@ -17,28 +17,68 @@ const SUPABASE_URL = process.env.VITE_SUPABASE_URL || process.env.NEXT_PUBLIC_SU
 const SUPABASE_KEY = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || "sb_publishable_1Cio41beIHbD61Vj7AnQMA_6kSM5pI7";
 
 const STATIC_ROUTES = [
-  { loc: "/", priority: "1.0", changefreq: "daily" },
-  { loc: "/posts", priority: "0.9", changefreq: "daily" },
-  { loc: "/gallery", priority: "0.9", changefreq: "daily" },
-  { loc: "/biography", priority: "0.9", changefreq: "monthly" },
-  { loc: "/books", priority: "0.9", changefreq: "weekly" },
-  { loc: "/songs", priority: "0.9", changefreq: "weekly" },
-  { loc: "/publications", priority: "0.8", changefreq: "monthly" },
-  { loc: "/skills", priority: "0.7", changefreq: "monthly" },
-  { loc: "/projects", priority: "0.8", changefreq: "monthly" },
-  { loc: "/p/gallery.html", priority: "0.9", changefreq: "daily" },
-  { loc: "/p/biography.html", priority: "0.9", changefreq: "monthly" },
-  { loc: "/p/books.html", priority: "0.9", changefreq: "weekly" },
-  { loc: "/p/songs.html", priority: "0.9", changefreq: "weekly" },
-  { loc: "/p/publication.html", priority: "0.8", changefreq: "monthly" },
-  { loc: "/p/publications.html", priority: "0.8", changefreq: "monthly" },
-  { loc: "/p/skills.html", priority: "0.7", changefreq: "monthly" },
-  { loc: "/p/projects.html", priority: "0.8", changefreq: "monthly" },
-  { loc: "/#about", priority: "0.8", changefreq: "monthly" },
-  { loc: "/#videos", priority: "0.8", changefreq: "weekly" },
-  { loc: "/#reels", priority: "0.8", changefreq: "weekly" },
-  { loc: "/#contact", priority: "0.6", changefreq: "yearly" },
+  { loc: "/" },
+  { loc: "/posts" },
+  { loc: "/gallery" },
+  { loc: "/biography" },
+  { loc: "/books" },
+  { loc: "/songs" },
+  { loc: "/publications" },
+  { loc: "/skills" },
+  { loc: "/projects" },
 ];
+
+const xmlEscape = (value) => String(value ?? "")
+  .replace(/&/g, "&amp;")
+  .replace(/</g, "&lt;")
+  .replace(/>/g, "&gt;")
+  .replace(/"/g, "&quot;")
+  .replace(/'/g, "&apos;");
+
+function canonicalPostUrl(post) {
+  const dateFromUrl = post.url?.match(/\/(\d{4})\/(\d{2})\//);
+  const dateFromPublished = String(post.published_at || post.published || "").match(/^(\d{4})-(\d{2})/);
+  const date = dateFromUrl || dateFromPublished;
+  const slug = encodeURIComponent(post.slug);
+  return date ? `${SITE_URL}/${date[1]}/${date[2]}/${slug}` : `${SITE_URL}/post/${slug}`;
+}
+
+function stripHtml(value) {
+  return String(value || "")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&nbsp;|&#160;/gi, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function buildVideoSitemap(posts) {
+  const lines = [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">',
+  ];
+  const videoPattern = /youtube(?:-nocookie)?\.com\/embed\/([\w-]{11})|youtu\.be\/([\w-]{11})|youtube\.com\/watch\?v=([\w-]{11})/gi;
+
+  for (const post of posts) {
+    if (!post.slug || !post.content) continue;
+    const videoIds = new Set();
+    for (const match of post.content.matchAll(videoPattern)) {
+      videoIds.add(match[1] || match[2] || match[3]);
+    }
+    const description = stripHtml(post.excerpt || post.content).slice(0, 500);
+    for (const videoId of videoIds) {
+      lines.push(
+        `  <url>\n    <loc>${xmlEscape(canonicalPostUrl(post))}</loc>\n    <video:video>\n      <video:thumbnail_loc>https://i.ytimg.com/vi/${videoId}/hqdefault.jpg</video:thumbnail_loc>\n      <video:title>${xmlEscape(post.title || "Video by MD. Shinha Sarder")}</video:title>\n      <video:description>${xmlEscape(description || post.title || "Video by MD. Shinha Sarder")}</video:description>\n      <video:player_loc>https://www.youtube.com/embed/${videoId}</video:player_loc>\n    </video:video>\n  </url>`
+      );
+    }
+  }
+  lines.push("</urlset>");
+  return lines.join("\n");
+}
 
 function fetchJson(url, headers = {}) {
   return new Promise((resolve) => {
@@ -69,20 +109,26 @@ async function getPosts() {
     if (fs.existsSync(syncPath)) {
       const parsed = JSON.parse(fs.readFileSync(syncPath, "utf-8"));
       if (Array.isArray(parsed) && parsed.length > 0) {
-        return parsed.map((p) => ({
+        return parsed.filter((p) => p.status !== "draft" && p.status !== "archived").map((p) => ({
           slug: p.slug,
           title: p.title,
           excerpt: p.excerpt,
+          content: p.content,
+          url: p.url,
+          image: p.image,
+          seo_title: p.seo_title,
+          seo_description: p.seo_description,
           cover_url: p.image,
           published_at: p.published,
           created_at: p.published,
+          updated_at: p.updated,
         }));
       }
     }
   } catch {}
 
   // 2. Supabase DB
-  const supabaseUrl = `${SUPABASE_URL}/rest/v1/posts?select=slug,title,excerpt,published_at,created_at,cover_url&status=eq.published&order=published_at.desc&limit=100`;
+  const supabaseUrl = `${SUPABASE_URL}/rest/v1/posts?select=slug,title,excerpt,published_at,created_at,updated_at,cover_url,content,url,seo_title,seo_description&status=eq.published&order=published_at.desc&limit=1000`;
   const res = await fetchJson(supabaseUrl, {
     apikey: SUPABASE_KEY,
     Authorization: `Bearer ${SUPABASE_KEY}`,
@@ -138,12 +184,31 @@ async function main() {
   const posts = await getPosts();
   const nowIso = new Date().toISOString().split("T")[0];
 
-  // 1. Unified Master Sitemap (Main Sitemap & Image Sitemap Mixed Together)
-  let sitemapXml = "";
+  // 1. Main Sitemap. Keep only indexable canonical documents (no aliases or fragments).
+  const sitemapLines = [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<?xml-stylesheet type="text/xsl" href="/sitemap.xsl"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+  ];
+  for (const route of STATIC_ROUTES) {
+    sitemapLines.push(`  <url><loc>${xmlEscape(`${SITE_URL}${route.loc}`)}</loc></url>`);
+  }
+  const seenPostUrls = new Set();
+  for (const post of posts) {
+    if (!post.slug) continue;
+    const loc = canonicalPostUrl(post);
+    if (seenPostUrls.has(loc)) continue;
+    seenPostUrls.add(loc);
+    const lastmod = (post.updated_at || post.published_at || nowIso).split("T")[0];
+    sitemapLines.push(`  <url><loc>${xmlEscape(loc)}</loc><lastmod>${xmlEscape(lastmod)}</lastmod></url>`);
+  }
+  sitemapLines.push("</urlset>");
+  const sitemapXml = sitemapLines.join("\n");
+
+  // 2. Image Sitemap generated from real local assets and published content.
   let imageXml = "";
   try {
     const res = await generateImageSitemap();
-    sitemapXml = res.unifiedXml || res.xml;
     imageXml = res.xml;
   } catch (imgErr) {
     console.warn("[SEO Script] generateImageSitemap fallback:", imgErr.message);
@@ -153,56 +218,33 @@ async function main() {
       '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">',
     ];
     for (const r of STATIC_ROUTES) {
-      sitemapLines.push(
-        `  <url>\n    <loc>${SITE_URL}${r.loc}</loc>\n    <lastmod>${nowIso}</lastmod>\n    <changefreq>${r.changefreq}</changefreq>\n    <priority>${r.priority}</priority>\n  </url>`
-      );
+      sitemapLines.push(`  <url><loc>${xmlEscape(`${SITE_URL}${r.loc}`)}</loc></url>`);
     }
     for (const p of posts) {
       if (!p.slug) continue;
       const lastmod = (p.updated_at || p.published_at || nowIso).split("T")[0];
-      sitemapLines.push(
-        `  <url>\n    <loc>${SITE_URL}/post/${p.slug}</loc>\n    <lastmod>${lastmod}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.8</priority>\n  </url>`
-      );
+      sitemapLines.push(`  <url><loc>${xmlEscape(canonicalPostUrl(p))}</loc><lastmod>${xmlEscape(lastmod)}</lastmod></url>`);
     }
     sitemapLines.push("</urlset>");
-    sitemapXml = sitemapLines.join("\n");
-    imageXml = sitemapXml;
+    imageXml = sitemapLines.join("\n");
   }
 
-  // 2. News Sitemap (Google News)
+  // 3. Empty legacy News Sitemap; this site is not currently publishing Google News items.
   const newsLines = [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:news="http://www.google.com/schemas/sitemap-news/0.9">',
   ];
-  for (const p of posts.slice(0, 50)) {
-    if (!p.slug) continue;
-    const pubDate = (p.published_at || nowIso).split("T")[0];
-    const title = (p.title || "News Article").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-    newsLines.push(
-      `  <url>\n    <loc>${SITE_URL}/post/${p.slug}</loc>\n    <news:news>\n      <news:publication>\n        <news:name>MD. Shinha Sarder</news:name>\n        <news:language>en</news:language>\n      </news:publication>\n      <news:publication_date>${pubDate}</news:publication_date>\n      <news:title>${title}</news:title>\n    </news:news>\n  </url>`
-    );
-  }
   newsLines.push("</urlset>");
   const newsXml = newsLines.join("\n");
 
-  // 3. Image Sitemap (Mirrors the Unified Master Image Sitemap)
-  // imageXml is generated together with sitemapXml above for complete synchronization.
-
-  // 4. Video Sitemap
-  const videoLines = [
-    '<?xml version="1.0" encoding="UTF-8"?>',
-    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">',
-    `  <url>\n    <loc>${SITE_URL}/#videos</loc>\n    <video:video>\n      <video:thumbnail_loc>${SITE_URL}/profile.webp</video:thumbnail_loc>\n      <video:title>MD. Shinha Sarder - Official Videos &amp; Content</video:title>\n      <video:description>Official video releases, tech reviews and content by MD. Shinha Sarder</video:description>\n      <video:player_loc>https://www.youtube.com/@MD-Shinha-Sarder</video:player_loc>\n    </video:video>\n  </url>`,
-    '</urlset>',
-  ];
-  const videoXml = videoLines.join("\n");
+  // 4. Video Sitemap only lists actual videos embedded in published posts.
+  const videoXml = buildVideoSitemap(posts);
 
   // 5. Sitemap Index
   const sitemapIndex = [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
     `  <sitemap><loc>${SITE_URL}/sitemap.xml</loc><lastmod>${nowIso}</lastmod></sitemap>`,
-    `  <sitemap><loc>${SITE_URL}/news-sitemap.xml</loc><lastmod>${nowIso}</lastmod></sitemap>`,
     `  <sitemap><loc>${SITE_URL}/image-sitemap.xml</loc><lastmod>${nowIso}</lastmod></sitemap>`,
     `  <sitemap><loc>${SITE_URL}/video-sitemap.xml</loc><lastmod>${nowIso}</lastmod></sitemap>`,
     '</sitemapindex>',
@@ -226,7 +268,7 @@ async function main() {
     const title = (p.title || "Article").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     const desc = (p.excerpt || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     rssLines.push(
-      `    <item>\n      <title>${title}</title>\n      <link>${SITE_URL}/post/${p.slug}</link>\n      <guid>${SITE_URL}/post/${p.slug}</guid>\n      <description>${desc}</description>\n    </item>`
+      `    <item>\n      <title>${title}</title>\n      <link>${xmlEscape(canonicalPostUrl(p))}</link>\n      <guid>${xmlEscape(canonicalPostUrl(p))}</guid>\n      <description>${desc}</description>\n    </item>`
     );
   }
   rssLines.push("  </channel>\n</rss>");
@@ -248,7 +290,7 @@ async function main() {
     const desc = (p.excerpt || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     const updated = (p.updated_at || p.published_at || new Date().toISOString());
     atomLines.push(
-      `  <entry>\n    <title>${title}</title>\n    <link href="${SITE_URL}/post/${p.slug}" />\n    <id>${SITE_URL}/post/${p.slug}</id>\n    <updated>${updated}</updated>\n    <summary>${desc}</summary>\n  </entry>`
+      `  <entry>\n    <title>${title}</title>\n    <link href="${xmlEscape(canonicalPostUrl(p))}" />\n    <id>${xmlEscape(canonicalPostUrl(p))}</id>\n    <updated>${updated}</updated>\n    <summary>${desc}</summary>\n  </entry>`
     );
   }
   atomLines.push('</feed>');

@@ -149,7 +149,8 @@ const SkillsPage = () => {
           content="Technical skills, programming proficiencies, and software architecture of MD. Shinha Sarder."
         />
         <meta property="og:title" content="Skills - MD. Shinha Sarder" />
-        <link rel="canonical" href="https://www.mdshinhasarder.com/p/skills.html" />
+        <link rel="canonical" href="https://mdshinhasarder.com/skills" />
+        <meta property="og:url" content="https://mdshinhasarder.com/skills" />
       </Helmet>
 
       <Navbar />

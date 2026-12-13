@@ -53,7 +53,8 @@ export default function BooksPage() {
           content="Author catalog and published books by MD. Shinha Sarder available on Google Books and Chaptra."
         />
         <meta property="og:title" content="Books - MD. Shinha Sarder" />
-        <link rel="canonical" href="https://www.mdshinhasarder.com/p/books.html" />
+        <link rel="canonical" href="https://mdshinhasarder.com/books" />
+        <meta property="og:url" content="https://mdshinhasarder.com/books" />
       </Helmet>
 
       <SiteBackground />

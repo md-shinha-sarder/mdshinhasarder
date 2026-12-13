@@ -65,7 +65,8 @@ export const PublicationsPage = () => {
         />
         <meta property="og:title" content="Publications - MD. Shinha Sarder" />
         <meta property="og:image" content="https://mdshinhasarder.com/profile.webp" />
-        <link rel="canonical" href="https://www.mdshinhasarder.com/p/publication.html" />
+        <link rel="canonical" href="https://mdshinhasarder.com/publications" />
+        <meta property="og:url" content="https://mdshinhasarder.com/publications" />
       </Helmet>
 
       <SiteBackground />

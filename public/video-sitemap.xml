@@ -1,12 +1,129 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">
   <url>
-    <loc>https://mdshinhasarder.com/#videos</loc>
+    <loc>https://mdshinhasarder.com/2026/05/python-easily-through-youtube-shorts-by-md-shinha-sarder</loc>
     <video:video>
-      <video:thumbnail_loc>https://mdshinhasarder.com/profile.webp</video:thumbnail_loc>
-      <video:title>MD. Shinha Sarder - Official Videos &amp; Content</video:title>
-      <video:description>Official video releases, tech reviews and content by MD. Shinha Sarder</video:description>
-      <video:player_loc>https://www.youtube.com/@MD-Shinha-Sarder</video:player_loc>
+      <video:thumbnail_loc>https://i.ytimg.com/vi/-HOF8TtEh7s/hqdefault.jpg</video:thumbnail_loc>
+      <video:title>Python Easily Through YouTube Shorts by MD. Shinha Sarder</video:title>
+      <video:description>In today’s fast-moving digital world, learning programming has become one of the most important skills for students, freelancers, developers, entrepreneurs, and tech lovers. Among all programming l</video:description>
+      <video:player_loc>https://www.youtube.com/embed/-HOF8TtEh7s</video:player_loc>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://mdshinhasarder.com/2026/04/create-wi-fi-track-using-python-code-by-md-shinha-sarder</loc>
+    <video:video>
+      <video:thumbnail_loc>https://i.ytimg.com/vi/U6hAx4yMW5A/hqdefault.jpg</video:thumbnail_loc>
+      <video:title>Create Wi-Fi Track Using Python Code By MD. Shinha Sarder</video:title>
+      <video:description>Instructions Create and Edit Python code in VS Code Create Py File and File Name : Wi-Fi Track.py Copy File Path open Terminal and select New Terminal text that python file pa</video:description>
+      <video:player_loc>https://www.youtube.com/embed/U6hAx4yMW5A</video:player_loc>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://mdshinhasarder.com/2025/09/pagol-mon-kra</loc>
+    <video:video>
+      <video:thumbnail_loc>https://i.ytimg.com/vi/x57cx5uJVZ0/hqdefault.jpg</video:thumbnail_loc>
+      <video:title>Pagol Mon Kra</video:title>
+      <video:description>Provided to YouTube by Routenote Pagol Mon Kra · MD. Shinha Sarder · MD. Shinha Sarder Pagol Mon Kra ℗ MD. Shinha Sarder Released on: 2025-08-05 Auto-generat</video:description>
+      <video:player_loc>https://www.youtube.com/embed/x57cx5uJVZ0</video:player_loc>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://mdshinhasarder.com/2025/08/album-fading-love-in-quiet-shadows</loc>
+    <video:video>
+      <video:thumbnail_loc>https://i.ytimg.com/vi/Nz4kbeos_T0/hqdefault.jpg</video:thumbnail_loc>
+      <video:title>Album - Fading Love in Quiet Shadows</video:title>
+      <video:description>Album - Fading Love in Quiet Shadows</video:description>
+      <video:player_loc>https://www.youtube.com/embed/Nz4kbeos_T0</video:player_loc>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://mdshinhasarder.com/2025/08/album-lost-between-love-and-pride</loc>
+    <video:video>
+      <video:thumbnail_loc>https://i.ytimg.com/vi/4mAZdoa89iw/hqdefault.jpg</video:thumbnail_loc>
+      <video:title>Album - Lost Between Love and Pride</video:title>
+      <video:description>Album - Lost Between Love and Pride</video:description>
+      <video:player_loc>https://www.youtube.com/embed/4mAZdoa89iw</video:player_loc>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://mdshinhasarder.com/2025/08/album-love-whispered-but-you-left</loc>
+    <video:video>
+      <video:thumbnail_loc>https://i.ytimg.com/vi/pguf6I2zZgg/hqdefault.jpg</video:thumbnail_loc>
+      <video:title>Album - Love Whispered but You Left</video:title>
+      <video:description>Album - Love Whispered but You Left</video:description>
+      <video:player_loc>https://www.youtube.com/embed/pguf6I2zZgg</video:player_loc>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://mdshinhasarder.com/2025/08/album-our-memories-hurt-in-silence</loc>
+    <video:video>
+      <video:thumbnail_loc>https://i.ytimg.com/vi/t7pERNb1o9E/hqdefault.jpg</video:thumbnail_loc>
+      <video:title>Album - Our Memories Hurt in Silence</video:title>
+      <video:description>Album - Our Memories Hurt in Silence</video:description>
+      <video:player_loc>https://www.youtube.com/embed/t7pERNb1o9E</video:player_loc>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://mdshinhasarder.com/2025/08/album-we-spoke-through-broken-hearts</loc>
+    <video:video>
+      <video:thumbnail_loc>https://i.ytimg.com/vi/l3VHNH9RP6w/hqdefault.jpg</video:thumbnail_loc>
+      <video:title>Album - We Spoke Through Broken Hearts</video:title>
+      <video:description>Album - We Spoke Through Broken Hearts</video:description>
+      <video:player_loc>https://www.youtube.com/embed/l3VHNH9RP6w</video:player_loc>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://mdshinhasarder.com/2025/08/album-no-stars-heard-our-pain</loc>
+    <video:video>
+      <video:thumbnail_loc>https://i.ytimg.com/vi/vTes73z5eHA/hqdefault.jpg</video:thumbnail_loc>
+      <video:title>Album - No Stars Heard Our Pain</video:title>
+      <video:description>Album - No Stars Heard Our Pain</video:description>
+      <video:player_loc>https://www.youtube.com/embed/vTes73z5eHA</video:player_loc>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://mdshinhasarder.com/2025/08/album-i-wait-where-you-forgot</loc>
+    <video:video>
+      <video:thumbnail_loc>https://i.ytimg.com/vi/Orovi7p0m_w/hqdefault.jpg</video:thumbnail_loc>
+      <video:title>Album - I Wait Where You Forgot</video:title>
+      <video:description>Album - I Wait Where You Forgot</video:description>
+      <video:player_loc>https://www.youtube.com/embed/Orovi7p0m_w</video:player_loc>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://mdshinhasarder.com/2025/08/only-silence-answered-my-love</loc>
+    <video:video>
+      <video:thumbnail_loc>https://i.ytimg.com/vi/xtz2YxkLBZE/hqdefault.jpg</video:thumbnail_loc>
+      <video:title>Only Silence Answered My Love</video:title>
+      <video:description>Only Silence Answered My Love</video:description>
+      <video:player_loc>https://www.youtube.com/embed/xtz2YxkLBZE</video:player_loc>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://mdshinhasarder.com/2025/08/love-cries-behind-closed-eyes</loc>
+    <video:video>
+      <video:thumbnail_loc>https://i.ytimg.com/vi/LwiUZExjuDE/hqdefault.jpg</video:thumbnail_loc>
+      <video:title>Love Cries Behind Closed Eyes</video:title>
+      <video:description>Love Cries Behind Closed Eyes</video:description>
+      <video:player_loc>https://www.youtube.com/embed/LwiUZExjuDE</video:player_loc>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://mdshinhasarder.com/2025/08/album-your-silence-broke-my-heart</loc>
+    <video:video>
+      <video:thumbnail_loc>https://i.ytimg.com/vi/DIlnDQ0qSqg/hqdefault.jpg</video:thumbnail_loc>
+      <video:title>Album - Your Silence Broke My Heart</video:title>
+      <video:description>Album - Your Silence Broke My Heart</video:description>
+      <video:player_loc>https://www.youtube.com/embed/DIlnDQ0qSqg</video:player_loc>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://mdshinhasarder.com/2025/06/the-loverd-city-of-khulna-bangla-poem-by-md-shinha-sarder</loc>
+    <video:video>
+      <video:thumbnail_loc>https://i.ytimg.com/vi/ogzm5SsMc18/hqdefault.jpg</video:thumbnail_loc>
+      <video:title>The Loverd City of Khulna - Bangla Poem By MD. Shinha Sarder</video:title>
+      <video:description>প্রাণের শহর খুলনা — লিখেছেন: MD. Shinha Sarder খুলনা আমার প্রাণের শহর, স্বপ্নে আঁকা সোনার বলয়, নদীর কূলে বাঁকে বাঁকে স্মৃতির রঙে রাঙানো রয়। রূপসা নদী কূল ছুঁয়ে যায়, হৃদয় ভরে স্নিগ্ধ হাওয়া, বিকেল</video:description>
+      <video:player_loc>https://www.youtube.com/embed/ogzm5SsMc18</video:player_loc>
     </video:video>
   </url>
 </urlset>

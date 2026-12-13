@@ -21,7 +21,14 @@ const SITE_URL = (
   "https://mdshinhasarder.com"
 ).replace(/\/+$/, "");
 const GEO_LOCATION = "Khulna, Bangladesh";
-const LICENSE_URL = `${SITE_URL}/copyright`;
+function canonicalPostUrl(post) {
+  const dateFromUrl = post.url?.match(/\/(\d{4})\/(\d{2})\//);
+  const dateFromPublished = String(post.published || post.published_at || "").match(/^(\d{4})-(\d{2})/);
+  const date = dateFromUrl || dateFromPublished;
+  return date
+    ? `${SITE_URL}/${date[1]}/${date[2]}/${encodeURIComponent(post.slug)}`
+    : `${SITE_URL}/post/${encodeURIComponent(post.slug)}`;
+}
 
 function xmlEscape(str) {
   if (!str) return "";
@@ -393,19 +400,6 @@ const CORE_ROUTES = [
   { path: "/projects", priority: "0.8", changefreq: "monthly" },
   { path: "/publications", priority: "0.8", changefreq: "monthly" },
   { path: "/skills", priority: "0.7", changefreq: "monthly" },
-  // Blogger-style /p/*.html routes
-  { path: "/p/gallery.html", priority: "0.9", changefreq: "daily" },
-  { path: "/p/biography.html", priority: "0.9", changefreq: "monthly" },
-  { path: "/p/books.html", priority: "0.9", changefreq: "weekly" },
-  { path: "/p/songs.html", priority: "0.9", changefreq: "weekly" },
-  { path: "/p/publication.html", priority: "0.8", changefreq: "monthly" },
-  { path: "/p/publications.html", priority: "0.8", changefreq: "monthly" },
-  { path: "/p/skills.html", priority: "0.7", changefreq: "monthly" },
-  { path: "/p/projects.html", priority: "0.8", changefreq: "monthly" },
-  { path: "/#about", priority: "0.8", changefreq: "monthly" },
-  { path: "/#videos", priority: "0.8", changefreq: "weekly" },
-  { path: "/#reels", priority: "0.8", changefreq: "weekly" },
-  { path: "/#contact", priority: "0.6", changefreq: "yearly" },
 ];
 
 /**
@@ -427,8 +421,8 @@ function crawlPosts() {
     if (!Array.isArray(posts)) return postItems;
 
     for (const post of posts) {
-      if (!post.slug) continue;
-      const postUrl = `${SITE_URL}/post/${post.slug}`;
+      if (!post.slug || post.status === "draft" || post.status === "archived") continue;
+      const postUrl = canonicalPostUrl(post);
       const postTitle = post.title || "MD. Shinha Sarder Article";
       const postImages = [];
       const seenImgs = new Set();
@@ -443,7 +437,6 @@ function crawlPosts() {
             title: `${postTitle} — Featured Image | MD. Shinha Sarder`,
             caption: `${post.excerpt || postTitle}. Official article and publication by MD. Shinha Sarder.`,
             geo_location: GEO_LOCATION,
-            license: LICENSE_URL,
           });
         }
       }
@@ -481,7 +474,6 @@ function crawlPosts() {
             title: imgTitle,
             caption: imgCaption,
             geo_location: GEO_LOCATION,
-            license: LICENSE_URL,
           });
           imgIndex++;
         }
@@ -506,22 +498,27 @@ function crawlPosts() {
  * Crawl local filesystem images in public/
  */
 function crawlLocalAssets() {
-  const publicDir = path.join(ROOT_DIR, "public");
+  const manifestPath = path.join(ROOT_DIR, "public", "images-manifest.json");
   const localImages = [];
+  const knownMetadata = new Map(LOCAL_ASSET_METADATA.map((item) => [path.basename(item.file), item]));
+  if (!fs.existsSync(manifestPath)) return localImages;
 
-  for (const item of LOCAL_ASSET_METADATA) {
-    const fullPath = path.join(publicDir, item.file);
-    if (fs.existsSync(fullPath)) {
-      const slug = item.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)+/g, "").slice(0, 60);
+  try {
+    const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+    for (const image of manifest.files || []) {
+      if (!image.fileName || !/\.(?:webp|jpe?g|png|gif|svg)$/i.test(image.fileName)) continue;
+      const metadata = knownMetadata.get(image.fileName);
+      const imagePath = `/images/${encodeURIComponent(image.fileName)}`;
       localImages.push({
-        loc: `${SITE_URL}/images/${slug}.${item.file}`,
-        title: item.title,
-        caption: item.caption,
+        loc: `${SITE_URL}${imagePath}`,
+        title: metadata?.title || image.title || image.fileName,
+        caption: metadata?.caption || `Photo from the MD. Shinha Sarder website: ${image.title || image.fileName}.`,
         geo_location: GEO_LOCATION,
-        license: LICENSE_URL,
-        landingPath: item.landingPath,
+        landingPath: metadata?.landingPath || "/gallery",
       });
     }
+  } catch (err) {
+    console.warn("[Image Sitemap Service] Could not read images-manifest.json:", err.message);
   }
 
   return localImages;
@@ -580,91 +577,48 @@ export async function generateImageSitemap(options = {}) {
       title: imgObj.title || "MD. Shinha Sarder Official Photograph",
       caption: imgObj.caption || "Photograph and media asset of MD. Shinha Sarder",
       geo_location: imgObj.geo_location || GEO_LOCATION,
-      license: imgObj.license || LICENSE_URL,
+      ...(imgObj.license ? { license: imgObj.license } : {}),
     });
   };
 
-  // 1. Index Local Verified Portrait & Workspace Assets
+  // 1. Index locally hosted images on a page that presents them.
   const localAssets = crawlLocalAssets();
   for (const asset of localAssets) {
-    // Primary landing URL
     addImageToUrl(`${SITE_URL}${asset.landingPath}`, asset);
-    // Also include in root and gallery for high discoverability
-    addImageToUrl(`${SITE_URL}/`, asset);
-    addImageToUrl(`${SITE_URL}/gallery`, asset);
   }
 
-  // 2. Index Authoritative Wiki Alpha & Wiki Gence Profiles
-  const wikiImages = [
-    {
-      loc: "https://wikialpha.co/images/thumb/6/61/MD._Shinha_Sarder.jpg/600px-MD._Shinha_Sarder.jpg",
-      title: "MD. Shinha Sarder — Official WikiAlpha Encyclopedia Photograph",
-      caption: "Biographical portrait photograph of MD. Shinha Sarder documented on WikiAlpha encyclopedia.",
-      geo_location: GEO_LOCATION,
-      license: LICENSE_URL,
-    },
-    {
-      loc: "https://wikigence.org/images/thumb/f/f0/MD._Shinha_Sarder.png/300px-MD._Shinha_Sarder.png",
-      title: "MD. Shinha Sarder — WikiGence Official Biography Photograph",
-      caption: "Verified entity portrait of MD. Shinha Sarder recorded in WikiGence biographical registry.",
-      geo_location: GEO_LOCATION,
-      license: LICENSE_URL,
-    },
-  ];
-  for (const wiki of wikiImages) {
-    addImageToUrl(`${SITE_URL}/biography`, wiki);
-    addImageToUrl(`${SITE_URL}/`, wiki);
-    addImageToUrl(`${SITE_URL}/gallery`, wiki);
-  }
-
-  // 3. Index All Published Book Covers (Chaptra, Google Books, Amazon, Blogger)
+  // 2. Index book covers only when the generated image is actually present.
+  const imageDir = path.join(ROOT_DIR, "public", "images");
+  if (!fs.existsSync(imageDir)) fs.mkdirSync(imageDir, { recursive: true });
+  let bookImageCount = 0;
   for (const book of BOOK_CATALOG) {
     const slug = book.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)+/g, "").slice(0, 60);
+    const fileName = fs.readdirSync(imageDir).find((file) => file.startsWith(`${slug}.`) && /\.(?:webp|jpe?g|png)$/i.test(file));
+    if (!fileName) continue;
     const bookImg = {
-      loc: `${SITE_URL}/images/${slug}.${book.slug}.jpg`,
+      loc: `${SITE_URL}/images/${encodeURIComponent(fileName)}`,
       title: `${book.title} — Book Cover by MD. Shinha Sarder`,
       caption: `${book.description} Published under ${book.category} by author MD. Shinha Sarder.`,
       geo_location: GEO_LOCATION,
-      license: LICENSE_URL,
     };
     addImageToUrl(`${SITE_URL}/books`, bookImg);
-    addImageToUrl(`${SITE_URL}/`, bookImg);
-    addImageToUrl(`${SITE_URL}/gallery`, bookImg);
+    bookImageCount += 1;
   }
 
-  // 4. Index All Musical Works, Soundtracks & YouTube Video Thumbnails
+  // 3. Index local song artwork only when it is present in the generated image folder.
+  let songImageCount = 0;
   for (const song of SONG_CATALOG) {
     const slug = song.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)+/g, "").slice(0, 60);
+    const fileName = `${slug}.track-art.jpg`;
+    if (!fs.existsSync(path.join(imageDir, fileName))) continue;
     const songImg = {
-      loc: `${SITE_URL}/images/${slug}.track-art.jpg`,
+      loc: `${SITE_URL}/images/${encodeURIComponent(fileName)}`,
       title: `${song.title} — Single Artwork | MD. Shinha Sarder`,
       caption: `${song.description} (${song.year}, ${song.genre}) released by musical artist MD. Shinha Sarder on Deezer and Spotify.`,
       geo_location: GEO_LOCATION,
-      license: LICENSE_URL,
     };
     addImageToUrl(`${SITE_URL}/songs`, songImg);
-    addImageToUrl(`${SITE_URL}/gallery`, songImg);
-
-    // YouTube Maxres & HQ Thumbnails
-    if (song.youtubeId) {
-      const ytThumbMax = {
-        loc: `https://i.ytimg.com/vi/${song.youtubeId}/maxresdefault.jpg`,
-        title: `${song.title} — Official YouTube HD Video Thumbnail | MD. Shinha Sarder`,
-        caption: `Official video release and audio streaming visual for "${song.title}" on YouTube by MD. Shinha Sarder.`,
-        geo_location: GEO_LOCATION,
-        license: LICENSE_URL,
-      };
-      const ytThumbHq = {
-        loc: `https://i.ytimg.com/vi/${song.youtubeId}/hqdefault.jpg`,
-        title: `${song.title} — Video Visual Artwork | MD. Shinha Sarder`,
-        caption: `HQ video frame and release thumbnail for "${song.title}" by MD. Shinha Sarder.`,
-        geo_location: GEO_LOCATION,
-        license: LICENSE_URL,
-      };
-      addImageToUrl(`${SITE_URL}/#videos`, ytThumbMax);
-      addImageToUrl(`${SITE_URL}/#videos`, ytThumbHq);
-      addImageToUrl(`${SITE_URL}/songs`, ytThumbHq);
-    }
+    songImageCount += 1;
   }
 
   // 5. Crawl & Index All Post Covers + In-Content Embedded Images
@@ -746,9 +700,9 @@ export async function generateImageSitemap(options = {}) {
     totalImages: totalImagesCount,
     generatedAt: new Date().toISOString(),
     categories: {
-      portraits: localAssets.length + wikiImages.length,
-      books: BOOK_CATALOG.length,
-      songs: SONG_CATALOG.length * 2, // Cover + YouTube thumbnails
+      portraits: localAssets.length,
+      books: bookImageCount,
+      songs: songImageCount,
       postsWithImages: postItems.length,
     },
   };

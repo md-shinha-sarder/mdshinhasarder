@@ -34,7 +34,8 @@ export const BiographyPage = () => {
         />
         <meta property="og:title" content="Biography - MD. Shinha Sarder" />
         <meta property="og:image" content="https://mdshinhasarder.com/profile.webp" />
-        <link rel="canonical" href="https://www.mdshinhasarder.com/p/biography.html" />
+        <link rel="canonical" href="https://mdshinhasarder.com/biography" />
+        <meta property="og:url" content="https://mdshinhasarder.com/biography" />
       </Helmet>
 
       <SiteBackground />

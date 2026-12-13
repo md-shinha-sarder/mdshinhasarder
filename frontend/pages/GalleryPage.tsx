@@ -381,7 +381,8 @@ export const GalleryPage = () => {
         />
         <meta property="og:title" content="Gallery - MD. Shinha Sarder" />
         <meta property="og:image" content="https://mdshinhasarder.com/profile.webp" />
-        <link rel="canonical" href="https://www.mdshinhasarder.com/p/gallery.html" />
+        <link rel="canonical" href="https://mdshinhasarder.com/gallery" />
+        <meta property="og:url" content="https://mdshinhasarder.com/gallery" />
       </Helmet>
 
       <SiteBackground />

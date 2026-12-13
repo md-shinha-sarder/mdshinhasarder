@@ -214,7 +214,8 @@ const ProjectsPage = () => {
           content="Enterprises, software systems, web applications, and innovations engineered by MD. Shinha Sarder."
         />
         <meta property="og:title" content="Projects - MD. Shinha Sarder" />
-        <link rel="canonical" href="https://www.mdshinhasarder.com/p/projects.html" />
+        <link rel="canonical" href="https://mdshinhasarder.com/projects" />
+        <meta property="og:url" content="https://mdshinhasarder.com/projects" />
       </Helmet>
 
       <Navbar />

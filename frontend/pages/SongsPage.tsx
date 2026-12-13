@@ -140,7 +140,8 @@ export default function SongsPage() {
           content="Official discography, music videos, and ambient instrumental releases by MD. Shinha Sarder."
         />
         <meta property="og:title" content="Songs - MD. Shinha Sarder" />
-        <link rel="canonical" href="https://www.mdshinhasarder.com/p/songs.html" />
+        <link rel="canonical" href="https://mdshinhasarder.com/songs" />
+        <meta property="og:url" content="https://mdshinhasarder.com/songs" />
       </Helmet>
 
       <SiteBackground />

@@ -14,7 +14,7 @@ export const postPath = (p: { slug: string; published?: string; url?: string }) 
     }
   }
   if (!y) { const d = new Date(); y = String(d.getFullYear()); m = String(d.getMonth() + 1).padStart(2, "0"); }
-  return `/${y}/${m}/${p.slug}.html`;
+  return `/${y}/${m}/${p.slug}`;
 };
 
 export const findPostBySlug = (posts: BlogPost[], slug?: string) =>

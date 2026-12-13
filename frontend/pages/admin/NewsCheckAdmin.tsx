@@ -22,7 +22,7 @@ const check = (post: ReturnType<typeof usePosts>["posts"][number]): Check[] => {
   const date = post.published ? new Date(post.published).toString() !== "Invalid Date" : false;
   const tags = (post.tags || []).length > 0;
   const slugOk = /^[a-z0-9-]+$/.test(post.slug);
-  const canonicalOk = /^https:\/\/mdshinhasarder\.com\/\d{4}\/\d{2}\/[a-z0-9-]+\.html$/.test(seo.canonical);
+  const canonicalOk = /^https:\/\/mdshinhasarder\.com\/\d{4}\/\d{2}\/[a-z0-9-]+$/.test(seo.canonical);
   // Inline image audit
   const imgs = [...(post.content || "").matchAll(/<img\b([^>]*)>/gi)].map((m) => m[1]);
   const total = imgs.length;
