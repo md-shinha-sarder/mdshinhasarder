@@ -1,9 +1,8 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "mdshinhasarder",
-  "main": "./worker/index.ts",
+  "pages_build_output_dir": "./dist/client",
   "compatibility_date": "2026-12-13",
-  "upload_source_maps": true,
   "vars": {
     "SITE_URL": "https://mdshinhasarder.com",
     "SUPABASE_URL": "https://hpnndbmyibbgrlskskyt.supabase.co",

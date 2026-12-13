@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Production build pipeline for Cloudflare Workers and local development.
+ * Production build pipeline for Cloudflare Pages and local development.
  * Runs Vite into dist/client, pre-generates Blogger-style /p/*.html static pages,
  * generates 404.html, and builds all Sitemaps and RSS/Atom Feeds.
  */
@@ -25,10 +25,8 @@ try {
   // 0. Prepare and host all SEO canonical images on mdshinhasarder.com/images/
   run("node backend/scripts/prepare_seo_images.js", "Preparing canonical SEO images on mdshinhasarder.com/images");
 
-  // 1. Build Vite SPA distribution into Cloudflare's static asset directory
+  // 1. Build the Pages static asset directory
   run("npm run build:vite", "Building Vite SPA bundle");
-  const localDevVars = path.resolve("dist", "worker", ".dev.vars");
-  if (fs.existsSync(localDevVars)) fs.unlinkSync(localDevVars);
 
   // 2. Pre-generate physical static /p/*.html files and 404.html
   const distDir = path.resolve("dist", "client");
@@ -85,7 +83,13 @@ try {
   // 3. Generate SEO Sitemaps and Feeds (into both public/ and dist/)
   run("node backend/scripts/build_sitemap_rss.js dist/client", "Generating SEO Sitemaps and RSS/Atom feeds");
 
-  console.log("\n✔ [Build Pipeline] Cloudflare Workers production build completed successfully!\n");
+  // Pages advanced mode requires its module Worker beside the static assets.
+  run(
+    "npx esbuild worker/index.ts --bundle --format=esm --target=es2022 --outfile=dist/client/_worker.js",
+    "Bundling Cloudflare Pages Functions runtime"
+  );
+
+  console.log("\n✔ [Build Pipeline] Cloudflare Pages production build completed successfully!\n");
 } catch (err) {
   console.error("\n✖ [Build Pipeline] Build failed:", err.message);
   process.exit(1);
