@@ -7,16 +7,5 @@
     "SITE_URL": "https://mdshinhasarder.com",
     "SUPABASE_URL": "https://hpnndbmyibbgrlskskyt.supabase.co",
     "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_1Cio41beIHbD61Vj7AnQMA_6kSM5pI7"
-  },
-  "assets": {
-    "binding": "ASSETS",
-    "html_handling": "none",
-    "not_found_handling": "single-page-application",
-    "run_worker_first": [
-      "/api/*",
-      "/images/*",
-      "/media/*",
-      "/cld/*"
-    ]
   }
 }

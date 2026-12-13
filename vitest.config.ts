@@ -8,11 +8,7 @@ export default defineConfig({
     environment: "jsdom",
     globals: true,
     setupFiles: ["./frontend/test/setup.ts"],
-    include: [
-      "frontend/**/*.{test,spec}.{ts,tsx}",
-      "worker/**/*.{test,spec}.{ts,tsx}",
-      "functions/**/*.{test,spec}.{ts,tsx}",
-    ],
+    include: ["frontend/**/*.{test,spec}.{ts,tsx}", "worker/**/*.{test,spec}.{ts,tsx}"],
   },
   resolve: {
     alias: [

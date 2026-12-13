@@ -83,10 +83,10 @@ try {
   // 3. Generate SEO Sitemaps and Feeds (into both public/ and dist/)
   run("node backend/scripts/build_sitemap_rss.js dist/client", "Generating SEO Sitemaps and RSS/Atom feeds");
 
-  // Pages advanced mode requires its module Worker beside the static assets.
+  // Pages Advanced Mode requires its module Worker beside the static assets.
   run(
     "npx esbuild worker/index.ts --bundle --format=esm --target=es2022 --outfile=dist/client/_worker.js",
-    "Bundling Cloudflare Pages Functions runtime"
+    "Bundling Cloudflare Pages Advanced Mode Worker"
   );
 
   console.log("\n✔ [Build Pipeline] Cloudflare Pages production build completed successfully!\n");
