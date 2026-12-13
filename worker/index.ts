@@ -21,6 +21,23 @@ function siteUrl(env: WorkerEnv): string {
   return (env.SITE_URL || DEFAULT_SITE_URL).replace(/\/+$/, "");
 }
 
+function canonicalDomainRedirect(request: Request, env: WorkerEnv): Response | null {
+  const requestUrl = new URL(request.url);
+  const canonicalUrl = new URL(siteUrl(env));
+  const requestHost = requestUrl.hostname.toLowerCase();
+  const canonicalHost = canonicalUrl.hostname.toLowerCase();
+  if (
+    requestHost === canonicalHost ||
+    (requestHost !== `www.${canonicalHost}` && !requestHost.endsWith(".pages.dev"))
+  ) {
+    return null;
+  }
+
+  requestUrl.protocol = canonicalUrl.protocol;
+  requestUrl.host = canonicalUrl.host;
+  return Response.redirect(requestUrl, 308);
+}
+
 function supabaseUrl(env: WorkerEnv): string {
   return (env.SUPABASE_URL || DEFAULT_SUPABASE_URL).replace(/\/+$/, "");
 }
@@ -621,6 +638,9 @@ async function handleApi(request: Request, env: WorkerEnv): Promise<Response> {
 
 export default {
   async fetch(request: Request, env: WorkerEnv): Promise<Response> {
+    const redirect = canonicalDomainRedirect(request, env);
+    if (redirect) return redirect;
+
     const { pathname } = new URL(request.url);
     if (pathname.startsWith("/api/") || pathname.startsWith("/images/")) {
       return handleApi(request, env);

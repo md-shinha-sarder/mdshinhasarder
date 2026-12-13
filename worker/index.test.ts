@@ -16,6 +16,24 @@ describe("Cloudflare Worker routes", () => {
     vi.restoreAllMocks();
   });
 
+  it.each([
+    [
+      "Pages hostname",
+      "https://mdshinhasarder.pages.dev/about?source=pages",
+      "https://mdshinhasarder.com/about?source=pages",
+    ],
+    [
+      "www hostname",
+      "https://www.mdshinhasarder.com/about?source=www",
+      "https://mdshinhasarder.com/about?source=www",
+    ],
+  ])("redirects requests from the %s to the canonical domain", async (_label, sourceUrl, expectedUrl) => {
+    const response = await worker.fetch(new Request(sourceUrl), env);
+
+    expect(response.status).toBe(308);
+    expect(response.headers.get("location")).toBe(expectedUrl);
+  });
+
   it("reports the Cloudflare runtime for the health route", async () => {
     const response = await worker.fetch(
       new Request("https://mdshinhasarder.com/api/health"),

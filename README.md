@@ -36,7 +36,7 @@ The Pages build output is `dist/client`. It includes the static website, generat
 
 1. Authenticate with `npx wrangler login` and confirm the account using `npx wrangler whoami`.
 2. Create the Pages project once: `npx wrangler pages project create mdshinhasarder --production-branch main`. This repository uses GitHub Actions with Wrangler direct upload; do not connect the same project to Cloudflare Git integration. If a Pages project already exists for this site, use its exact name instead and update the deploy command/workflow to match.
-3. Configure `mdshinhasarder.com` under **Workers & Pages → mdshinhasarder → Custom domains**. Its DNS zone must be active in the same Cloudflare account.
+3. Add both `mdshinhasarder.com` and `www.mdshinhasarder.com` under **Workers & Pages → mdshinhasarder → Custom domains**. Their DNS zone must be active in the same Cloudflare account. The Pages Worker redirects `www` and `*.pages.dev` requests to `https://mdshinhasarder.com`, preserving the path and query string.
 4. For GitHub Actions deployment, add repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. Pushes to `main` run `npm run build` and deploy `dist/client` to Pages; other changes do not publish production.
 5. Apply `database/migrations/20261212203300_admin_media_storage_upload.sql` in Supabase so authenticated admins can upload to the public `media` bucket.
 
