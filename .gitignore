@@ -12,7 +12,7 @@ dist
 dist-ssr
 .next
 .wrangler
-.dev.vars
+.dev.vars*
 *.local
 
 # Editor directories and files

@@ -27,6 +27,8 @@ try {
 
   // 1. Build Vite SPA distribution into Cloudflare's static asset directory
   run("npm run build:vite", "Building Vite SPA bundle");
+  const localDevVars = path.resolve("dist", "worker", ".dev.vars");
+  if (fs.existsSync(localDevVars)) fs.unlinkSync(localDevVars);
 
   // 2. Pre-generate physical static /p/*.html files and 404.html
   const distDir = path.resolve("dist", "client");
