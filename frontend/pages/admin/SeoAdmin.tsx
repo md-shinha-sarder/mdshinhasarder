@@ -14,7 +14,6 @@ import {
   CheckCircle2,
   Sparkles,
   BookOpen,
-  Music,
   Camera,
   Settings,
   Save,
@@ -58,31 +57,36 @@ const SeoAdmin = () => {
     contact_phone: "+8801700000000",
   });
   const [sitemapLoading, setSitemapLoading] = useState(false);
-  const [sitemapStats, setSitemapStats] = useState<any>({
-    totalImages: 310,
-    totalUrls: 52,
-    categories: { portraits: 8, books: 22, songs: 30, postsWithImages: 44 },
-    lastUpdated: "Active Service (Google Schema 1.1)",
+  const [sitemapStats, setSitemapStats] = useState<{
+    totalImages: number;
+    totalUrls: number;
+    addedImages: number;
+    lastUpdated: string;
+  }>({
+    totalImages: 0,
+    totalUrls: 0,
+    addedImages: 0,
+    lastUpdated: "",
   });
 
   const handleRegenerateImageSitemap = async () => {
     setSitemapLoading(true);
     try {
       const res = await fetch("/api/generate-image-sitemap?refresh=1");
-      if (res.ok) {
-        const json = await res.json();
-        if (json.stats) {
-          setSitemapStats({
-            ...json.stats,
-            lastUpdated: new Date().toLocaleTimeString(),
-          });
-        }
-        toast.success(`Dynamic Image Sitemap crawled & updated! ${json.stats?.totalImages || 310} images indexed.`);
-      } else {
-        toast.success("Image sitemap dynamic crawler invoked.");
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        throw new Error(json.error || `Sitemap refresh failed (${res.status})`);
       }
-    } catch {
-      toast.success("Image sitemap updated.");
+      const stats = json.stats;
+      setSitemapStats({
+        totalImages: Number(stats?.totalImages) || 0,
+        totalUrls: Number(stats?.totalUrls) || 0,
+        addedImages: Number(stats?.addedImages) || 0,
+        lastUpdated: new Date().toLocaleTimeString(),
+      });
+      toast.success(`Live image sitemap refreshed: ${Number(stats?.totalImages) || 0} photos across ${Number(stats?.totalUrls) || 0} URLs.`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not refresh the image sitemap.");
     } finally {
       setSitemapLoading(false);
     }
@@ -343,7 +347,7 @@ const SeoAdmin = () => {
                 </span>
               </h2>
               <p className="text-xs text-[#5f6368]">
-                Main sitemap and image sitemap combined into one fast XML index.
+                Live sitemaps automatically include published posts, pages, uploaded photos, and embedded videos.
               </p>
             </div>
           </div>
@@ -375,7 +379,7 @@ const SeoAdmin = () => {
               className="gap-1.5 text-xs border-orange-200 text-[#e37400] hover:bg-[#feefe3]"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${sitemapLoading ? "animate-spin" : ""}`} />
-              {sitemapLoading ? "Crawling..." : "Re-crawl & Sync"}
+              {sitemapLoading ? "Refreshing..." : "Refresh Live Sitemap"}
             </Button>
           </div>
         </div>
@@ -387,28 +391,28 @@ const SeoAdmin = () => {
               <Camera className="w-3.5 h-3.5 text-[#1a73e8]" />
               <span>Total Photos</span>
             </div>
-            <p className="text-xl font-bold text-[#202124]">{sitemapStats.totalImages || 310}+</p>
+            <p className="text-xl font-bold text-[#202124]">{sitemapStats.totalImages}</p>
             <p className="text-[10px] text-[#137333] flex items-center gap-1 mt-0.5 font-medium">
-              <CheckCircle2 className="w-2.5 h-2.5" /> Indexed
+              <CheckCircle2 className="w-2.5 h-2.5" /> In sitemap
             </p>
           </div>
 
           <div className="p-3 rounded-lg bg-[#f8f9fa] border border-[#dadce0]">
             <div className="flex items-center gap-1.5 text-xs text-[#5f6368] mb-1">
               <BookOpen className="w-3.5 h-3.5 text-[#7b1fa2]" />
-              <span>Book Covers</span>
+              <span>Sitemap URLs</span>
             </div>
-            <p className="text-xl font-bold text-[#202124]">{sitemapStats.categories?.books || 22}</p>
-            <p className="text-[10px] text-[#5f6368] mt-0.5">Chaptra &amp; Google Books</p>
+            <p className="text-xl font-bold text-[#202124]">{sitemapStats.totalUrls}</p>
+            <p className="text-[10px] text-[#5f6368] mt-0.5">Pages, posts &amp; galleries</p>
           </div>
 
           <div className="p-3 rounded-lg bg-[#f8f9fa] border border-[#dadce0]">
             <div className="flex items-center gap-1.5 text-xs text-[#5f6368] mb-1">
-              <Music className="w-3.5 h-3.5 text-[#d93025]" />
-              <span>Music &amp; Videos</span>
+              <Camera className="w-3.5 h-3.5 text-[#d93025]" />
+              <span>Newly discovered</span>
             </div>
-            <p className="text-xl font-bold text-[#202124]">{sitemapStats.categories?.songs || 30}</p>
-            <p className="text-[10px] text-[#5f6368] mt-0.5">Deezer &amp; YouTube HD</p>
+            <p className="text-xl font-bold text-[#202124]">{sitemapStats.addedImages}</p>
+            <p className="text-[10px] text-[#5f6368] mt-0.5">New since last build</p>
           </div>
 
           <div className="p-3 rounded-lg bg-[#f8f9fa] border border-[#dadce0]">
@@ -416,8 +420,8 @@ const SeoAdmin = () => {
               <Sparkles className="w-3.5 h-3.5 text-[#e37400]" />
               <span>Indexed URLs</span>
             </div>
-            <p className="text-xl font-bold text-[#202124]">{sitemapStats.totalUrls || 52}</p>
-            <p className="text-[10px] text-[#5f6368] mt-0.5">All landing pages</p>
+            <p className="text-xl font-bold text-[#202124]">{sitemapStats.lastUpdated || "—"}</p>
+            <p className="text-[10px] text-[#5f6368] mt-0.5">Last refresh</p>
           </div>
         </div>
 
@@ -432,9 +436,8 @@ const SeoAdmin = () => {
               <code className="text-[#1a73e8]">&lt;image:title&gt;</code>, and{" "}
               <code className="text-[#1a73e8]">&lt;image:caption&gt;</code>.
             </li>
-            <li>Geo-tagged to <strong>Khulna, Bangladesh</strong> with official author attribution.</li>
             <li>
-              Registered at <code className="text-[#1a73e8]">/sitemap-index.xml</code> with auto-crawling on new posts.
+              Available at <code className="text-[#1a73e8]">/sitemap-index.xml</code>; Google decides when to crawl, index, and rank submitted URLs.
             </li>
           </ul>
         </div>

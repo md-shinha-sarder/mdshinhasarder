@@ -32,7 +32,7 @@ npm run preview
 
 The Pages build output is `dist/client`. It includes the static website, generated SEO files, and the bundled `_worker.js` Pages Advanced Mode Worker. The Worker uses Pages' built-in `ASSETS` binding for static files; uploaded images and metadata remain durably stored in Supabase.
 
-The production build writes route-specific metadata for public pages and published posts, plus canonical post URLs, image/video sitemaps, and RSS/Atom feeds. Submit `https://mdshinhasarder.com/sitemap-index.xml` in Google Search Console after deployment; verify the domain there using its DNS TXT record. Search engines determine crawling, indexing, and rankings independently, so no code or hosting configuration can guarantee a #1 position.
+The production build writes route-specific metadata for public pages and published posts, plus canonical post URLs, image/video sitemaps, and RSS/Atom feeds. The Pages Worker refreshes the main, image, and video sitemaps from currently published Supabase posts/pages and uploaded media whenever crawlers request them; shared-cache headers allow a five-minute freshness window. Submit `https://mdshinhasarder.com/sitemap-index.xml` in Google Search Console after deployment; verify the domain there using its DNS TXT record. Search engines determine crawling, indexing, and rankings independently, so no code or hosting configuration can guarantee a #1 position.
 
 ## First-time Cloudflare Pages setup
 

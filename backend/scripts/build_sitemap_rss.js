@@ -17,15 +17,34 @@ const SUPABASE_URL = process.env.VITE_SUPABASE_URL || process.env.NEXT_PUBLIC_SU
 const SUPABASE_KEY = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || "sb_publishable_1Cio41beIHbD61Vj7AnQMA_6kSM5pI7";
 
 const STATIC_ROUTES = [
-  { loc: "/" },
-  { loc: "/posts" },
-  { loc: "/gallery" },
-  { loc: "/biography" },
-  { loc: "/books" },
-  { loc: "/songs" },
-  { loc: "/publications" },
-  { loc: "/skills" },
-  { loc: "/projects" },
+  { loc: "/", priority: "1.0", changefreq: "daily" },
+  { loc: "/posts", priority: "0.9", changefreq: "daily" },
+  { loc: "/gallery", priority: "0.9", changefreq: "daily" },
+  { loc: "/biography", priority: "0.9", changefreq: "monthly" },
+  { loc: "/books", priority: "0.9", changefreq: "weekly" },
+  { loc: "/songs", priority: "0.9", changefreq: "weekly" },
+  { loc: "/publications", priority: "0.8", changefreq: "monthly" },
+  { loc: "/skills", priority: "0.7", changefreq: "monthly" },
+  { loc: "/projects", priority: "0.8", changefreq: "monthly" },
+];
+
+const OFFICIAL_SONG_VIDEOS = [
+  { id: "dQMyeL9CDks", title: "No Stars Heard Our Pain — MD. Shinha Sarder", description: "Official music video: No Stars Heard Our Pain (Orchestral / Ambient) by MD. Shinha Sarder.", published: "2025-08-01T00:00:00Z" },
+  { id: "torYsa30kik", title: "Fading Love in Quiet Shadows — MD. Shinha Sarder", description: "Official music video: Fading Love in Quiet Shadows (Ambient / Classical) by MD. Shinha Sarder.", published: "2025-08-01T00:00:00Z" },
+  { id: "c8P76CI9ZJY", title: "Lost Between Love and Pride — MD. Shinha Sarder", description: "Official music video: Lost Between Love and Pride (Cinematic Pop) by MD. Shinha Sarder.", published: "2025-08-01T00:00:00Z" },
+  { id: "gbtwQC2c71c", title: "Love Whispered but You Left — MD. Shinha Sarder", description: "Official music video: Love Whispered but You Left (Neo-Classical) by MD. Shinha Sarder.", published: "2025-08-01T00:00:00Z" },
+  { id: "AZmbRgxwW98", title: "Pagol Mon Kra — MD. Shinha Sarder", description: "Official music video: Pagol Mon Kra (Folk Fusion) by MD. Shinha Sarder.", published: "2025-08-05T00:00:00Z" },
+  { id: "7wUxCorK2CI", title: "I Wait Where You Forgot — MD. Shinha Sarder", description: "Official music video: I Wait Where You Forgot (Ambient Ballad) by MD. Shinha Sarder.", published: "2025-08-01T00:00:00Z" },
+  { id: "l3VHNH9RP6w", title: "We Spoke Through Broken Hearts — MD. Shinha Sarder", description: "Official music video: We Spoke Through Broken Hearts (Acoustic Pop) by MD. Shinha Sarder.", published: "2025-08-01T00:00:00Z" },
+  { id: "t7pERNb1o9E", title: "Our Memories Hurt in Silence — MD. Shinha Sarder", description: "Official music video: Our Memories Hurt in Silence (Modern Classical) by MD. Shinha Sarder.", published: "2025-08-01T00:00:00Z" },
+  { id: "xtz2YxkLBZE", title: "Only Silence Answered My Love — MD. Shinha Sarder", description: "Official music video: Only Silence Answered My Love (Lo-Fi Instrumental) by MD. Shinha Sarder.", published: "2025-08-01T00:00:00Z" },
+  { id: "LwiUZExjuDE", title: "Love Cries Behind Closed Eyes — MD. Shinha Sarder", description: "Official music video: Love Cries Behind Closed Eyes (Ambient Piano) by MD. Shinha Sarder.", published: "2025-08-01T00:00:00Z" },
+  { id: "DIlnDQ0qSqg", title: "Your Silence Broke My Heart — MD. Shinha Sarder", description: "Official music video: Your Silence Broke My Heart (Acoustic / Cello) by MD. Shinha Sarder.", published: "2025-08-01T00:00:00Z" },
+  { id: "URXjye9UIHk", title: "Ami Chini Go Chini Tomare (I Recognize You) — MD. Shinha Sarder", description: "Official performance video: Ami Chini Go Chini Tomare (Bangla Folk Song) by MD. Shinha Sarder.", published: "2025-08-01T00:00:00Z" },
+  { id: "J8YT9F4GUGc", title: "Murobbi Murobbi (JKS Club Concert) — MD. Shinha Sarder", description: "Live concert performance by MD. Shinha Sarder at Shirgati, Khulna.", published: "2025-08-01T00:00:00Z" },
+  { id: "ogzm5SsMc18", title: "Praneer Shahor Khulna (Beloved Khulna City) — MD. Shinha Sarder", description: "Tribute poem and melodic composition honoring Khulna by MD. Shinha Sarder.", published: "2025-08-01T00:00:00Z" },
+  { id: "v9utoeDkhqM", title: "Amader Praner Bangladesh (Aguner Moton) — MD. Shinha Sarder", description: "Acoustic vocal composition by MD. Shinha Sarder.", published: "2025-08-01T00:00:00Z" },
+  { id: "vgaKWl4QSuI", title: "Ramadan Mubarak & Fajr Azan (Dawn Melody) — MD. Shinha Sarder", description: "Spiritual ambient dawn composition by MD. Shinha Sarder.", published: "2025-08-01T00:00:00Z" },
 ];
 
 const xmlEscape = (value) => String(value ?? "")
@@ -56,26 +75,63 @@ function stripHtml(value) {
     .trim();
 }
 
-function buildVideoSitemap(posts) {
+function buildVideoSitemap(posts, pages = []) {
   const lines = [
     '<?xml version="1.0" encoding="UTF-8"?>',
+    '<?xml-stylesheet type="text/xsl" href="/sitemap.xsl"?>',
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">',
   ];
-  const videoPattern = /youtube(?:-nocookie)?\.com\/embed\/([\w-]{11})|youtu\.be\/([\w-]{11})|youtube\.com\/watch\?v=([\w-]{11})/gi;
+  const videoPattern = /youtube(?:-nocookie)?\.com\/(?:embed|shorts)\/([\w-]{11})|youtu\.be\/([\w-]{11})|youtube\.com\/watch\?v=([\w-]{11})/gi;
+  const seenPairs = new Set();
+
+  const pushVideoEntry = (locUrl, videoId, title, description, pubDate) => {
+    const key = `${locUrl}::${videoId}`;
+    if (!videoId || seenPairs.has(key)) return;
+    seenPairs.add(key);
+    const safePub = pubDate && !Number.isNaN(Date.parse(pubDate))
+      ? new Date(pubDate).toISOString()
+      : "2025-08-01T00:00:00.000Z";
+    lines.push(
+      `  <url>\n    <loc>${xmlEscape(locUrl)}</loc>\n    <video:video>\n      <video:thumbnail_loc>https://i.ytimg.com/vi/${videoId}/hqdefault.jpg</video:thumbnail_loc>\n      <video:title>${xmlEscape(title || "Video by MD. Shinha Sarder")}</video:title>\n      <video:description>${xmlEscape(description || title || "Official video by MD. Shinha Sarder")}</video:description>\n      <video:player_loc>https://www.youtube.com/embed/${videoId}</video:player_loc>\n      <video:publication_date>${xmlEscape(safePub)}</video:publication_date>\n      <video:family_friendly>yes</video:family_friendly>\n      <video:uploader info="${xmlEscape(`${SITE_URL}/biography`)}">MD. Shinha Sarder</video:uploader>\n    </video:video>\n  </url>`
+    );
+  };
+
+  for (const song of OFFICIAL_SONG_VIDEOS) {
+    pushVideoEntry(`${SITE_URL}/songs`, song.id, song.title, song.description, song.published);
+  }
 
   for (const post of posts) {
     if (!post.slug || !post.content) continue;
-    const videoIds = new Set();
-    for (const match of post.content.matchAll(videoPattern)) {
-      videoIds.add(match[1] || match[2] || match[3]);
-    }
+    const postLoc = canonicalPostUrl(post);
     const description = stripHtml(post.excerpt || post.content).slice(0, 500);
-    for (const videoId of videoIds) {
-      lines.push(
-        `  <url>\n    <loc>${xmlEscape(canonicalPostUrl(post))}</loc>\n    <video:video>\n      <video:thumbnail_loc>https://i.ytimg.com/vi/${videoId}/hqdefault.jpg</video:thumbnail_loc>\n      <video:title>${xmlEscape(post.title || "Video by MD. Shinha Sarder")}</video:title>\n      <video:description>${xmlEscape(description || post.title || "Video by MD. Shinha Sarder")}</video:description>\n      <video:player_loc>https://www.youtube.com/embed/${videoId}</video:player_loc>\n    </video:video>\n  </url>`
-      );
+    for (const match of post.content.matchAll(videoPattern)) {
+      const videoId = match[1] || match[2] || match[3];
+      pushVideoEntry(postLoc, videoId, post.title, description, post.published_at || post.published);
     }
   }
+
+  const pageRouteMap = {
+    songs: "/songs",
+    gallery: "/gallery",
+    publication: "/publications",
+    publications: "/publications",
+    books: "/books",
+    biography: "/biography",
+    about: "/biography",
+    home: "/",
+  };
+  for (const page of pages) {
+    if (!page?.slug || !page?.content) continue;
+    const slugKey = String(page.slug).toLowerCase().replace(/\.html?$/, "");
+    const route = pageRouteMap[slugKey] || `/p/${encodeURIComponent(slugKey)}.html`;
+    const pageLoc = `${SITE_URL}${route}`;
+    const description = stripHtml(page.excerpt || page.content).slice(0, 500);
+    for (const match of page.content.matchAll(videoPattern)) {
+      const videoId = match[1] || match[2] || match[3];
+      pushVideoEntry(pageLoc, videoId, page.title, description, page.published_at || page.published);
+    }
+  }
+
   lines.push("</urlset>");
   return lines.join("\n");
 }
@@ -103,39 +159,55 @@ function fetchJson(url, headers = {}) {
 }
 
 async function getPosts() {
-  // 1. Check local pre-synced posts
+  const bySlug = new Map();
+
+  // 1. Live Supabase DB posts (highest priority for newly published articles)
   try {
-    const syncPath = path.resolve("public", "posts-sync.json");
-    if (fs.existsSync(syncPath)) {
-      const parsed = JSON.parse(fs.readFileSync(syncPath, "utf-8"));
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        return parsed.filter((p) => p.status !== "draft" && p.status !== "archived").map((p) => ({
-          slug: p.slug,
-          title: p.title,
-          excerpt: p.excerpt,
-          content: p.content,
-          url: p.url,
-          image: p.image,
-          seo_title: p.seo_title,
-          seo_description: p.seo_description,
-          cover_url: p.image,
-          published_at: p.published,
-          created_at: p.published,
-          updated_at: p.updated,
-        }));
+    const supabaseUrl = `${SUPABASE_URL}/rest/v1/posts?select=slug,title,excerpt,published_at,created_at,updated_at,cover_url,content,seo_title,seo_description&status=eq.published&order=published_at.desc&limit=1000`;
+    const res = await fetchJson(supabaseUrl, {
+      apikey: SUPABASE_KEY,
+      Authorization: `Bearer ${SUPABASE_KEY}`,
+      Accept: "application/json",
+    });
+    if (Array.isArray(res)) {
+      for (const p of res) {
+        if (p?.slug) bySlug.set(String(p.slug).toLowerCase(), p);
       }
     }
   } catch {}
 
-  // 2. Supabase DB
-  const supabaseUrl = `${SUPABASE_URL}/rest/v1/posts?select=slug,title,excerpt,published_at,created_at,updated_at,cover_url,content,url,seo_title,seo_description&status=eq.published&order=published_at.desc&limit=1000`;
-  const res = await fetchJson(supabaseUrl, {
-    apikey: SUPABASE_KEY,
-    Authorization: `Bearer ${SUPABASE_KEY}`,
-    Accept: "application/json",
-  });
-  if (Array.isArray(res) && res.length > 0) {
-    return res;
+  // 2. Local pre-synced posts
+  try {
+    const syncPath = path.resolve("public", "posts-sync.json");
+    if (fs.existsSync(syncPath)) {
+      const parsed = JSON.parse(fs.readFileSync(syncPath, "utf-8"));
+      if (Array.isArray(parsed)) {
+        for (const p of parsed) {
+          if (!p?.slug || p.status === "draft" || p.status === "archived") continue;
+          const key = String(p.slug).toLowerCase();
+          if (!bySlug.has(key)) {
+            bySlug.set(key, {
+              slug: p.slug,
+              title: p.title,
+              excerpt: p.excerpt,
+              content: p.content,
+              url: p.url,
+              image: p.image,
+              seo_title: p.seo_title,
+              seo_description: p.seo_description,
+              cover_url: p.image,
+              published_at: p.published,
+              created_at: p.published,
+              updated_at: p.updated,
+            });
+          }
+        }
+      }
+    }
+  } catch {}
+
+  if (bySlug.size > 0) {
+    return Array.from(bySlug.values());
   }
 
   // 3. Edge function fallback
@@ -179,9 +251,39 @@ async function getPosts() {
   return [];
 }
 
+async function getPages() {
+  const bySlug = new Map();
+  try {
+    const res = await fetchJson(`${SUPABASE_URL}/rest/v1/pages?select=slug,title,content,cover_url,updated_at,created_at&status=eq.published&limit=200`, {
+      apikey: SUPABASE_KEY,
+      Authorization: `Bearer ${SUPABASE_KEY}`,
+      Accept: "application/json",
+    });
+    if (Array.isArray(res)) {
+      for (const p of res) {
+        if (p?.slug) bySlug.set(String(p.slug).toLowerCase(), p);
+      }
+    }
+  } catch {}
+  try {
+    const syncPath = path.resolve("public", "pages-sync.json");
+    if (fs.existsSync(syncPath)) {
+      const parsed = JSON.parse(fs.readFileSync(syncPath, "utf-8"));
+      if (Array.isArray(parsed)) {
+        for (const p of parsed) {
+          if (!p?.slug || p.status === "draft") continue;
+          const key = String(p.slug).toLowerCase();
+          if (!bySlug.has(key)) bySlug.set(key, p);
+        }
+      }
+    }
+  } catch {}
+  return Array.from(bySlug.values());
+}
+
 async function main() {
   const outDir = process.argv[2] || "dist";
-  const posts = await getPosts();
+  const [posts, pages] = await Promise.all([getPosts(), getPages()]);
   const nowIso = new Date().toISOString().split("T")[0];
 
   // 1. Main Sitemap. Keep only indexable canonical documents (no aliases or fragments).
@@ -190,17 +292,31 @@ async function main() {
     '<?xml-stylesheet type="text/xsl" href="/sitemap.xsl"?>',
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
   ];
+  const seenUrls = new Set();
   for (const route of STATIC_ROUTES) {
-    sitemapLines.push(`  <url><loc>${xmlEscape(`${SITE_URL}${route.loc}`)}</loc></url>`);
+    const loc = `${SITE_URL}${route.loc}`;
+    seenUrls.add(loc);
+    sitemapLines.push(
+      `  <url><loc>${xmlEscape(loc)}</loc><lastmod>${nowIso}</lastmod><changefreq>${route.changefreq}</changefreq><priority>${route.priority}</priority></url>`
+    );
   }
-  const seenPostUrls = new Set();
+  const corePageAliases = new Set(["songs", "gallery", "publication", "publications", "books", "biography", "about", "home", "posts", "blog", "skills", "projects"]);
+  for (const page of pages) {
+    const slugKey = String(page.slug || "").toLowerCase().replace(/\.html?$/, "");
+    if (!slugKey || corePageAliases.has(slugKey)) continue;
+    const loc = `${SITE_URL}/p/${encodeURIComponent(slugKey)}.html`;
+    if (seenUrls.has(loc)) continue;
+    seenUrls.add(loc);
+    const lastmod = (page.updated_at || page.updated || page.published || nowIso).split("T")[0];
+    sitemapLines.push(`  <url><loc>${xmlEscape(loc)}</loc><lastmod>${xmlEscape(lastmod)}</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>`);
+  }
   for (const post of posts) {
     if (!post.slug) continue;
     const loc = canonicalPostUrl(post);
-    if (seenPostUrls.has(loc)) continue;
-    seenPostUrls.add(loc);
+    if (seenUrls.has(loc)) continue;
+    seenUrls.add(loc);
     const lastmod = (post.updated_at || post.published_at || nowIso).split("T")[0];
-    sitemapLines.push(`  <url><loc>${xmlEscape(loc)}</loc><lastmod>${xmlEscape(lastmod)}</lastmod></url>`);
+    sitemapLines.push(`  <url><loc>${xmlEscape(loc)}</loc><lastmod>${xmlEscape(lastmod)}</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>`);
   }
   sitemapLines.push("</urlset>");
   const sitemapXml = sitemapLines.join("\n");
@@ -237,8 +353,8 @@ async function main() {
   newsLines.push("</urlset>");
   const newsXml = newsLines.join("\n");
 
-  // 4. Video Sitemap only lists actual videos embedded in published posts.
-  const videoXml = buildVideoSitemap(posts);
+  // 4. Video Sitemap lists embedded post/page videos AND official music videos on /songs.
+  const videoXml = buildVideoSitemap(posts, pages);
 
   // 5. Sitemap Index
   const sitemapIndex = [

@@ -40,8 +40,75 @@ function xmlEscape(str) {
     .replace(/'/g, "&apos;");
 }
 
-function cleanUrl(url) {
+function normalizeRemoteImageKey(rawUrl) {
+  let clean = String(rawUrl || "").trim();
+  if (!clean) return "";
+  if (/googleusercontent\.com|blogspot\.com/i.test(clean)) {
+    clean = clean.replace(/\/(s\d+[^/]*|w\d+[^/]*|h\d+[^/]*)\//i, "/s0/");
+    clean = clean.replace(/=(s\d+[^/&?]*|w\d+[^/&?]*|h\d+[^/&?]*)/i, "=s0");
+  } else if (/media-amazon\.com/i.test(clean)) {
+    clean = clean.replace(/\._[A-Za-z0-9_,-]+_\./i, ".");
+  } else if (/twimg\.com/i.test(clean)) {
+    clean = clean.replace(/_(400x400|normal|bigger|mini)\./i, ".");
+  }
+  return clean;
+}
+
+function loadImageResolver() {
+  const sourceMap = new Map();
+  const localFiles = new Set();
+  const manifestPath = path.join(ROOT_DIR, "public", "images-manifest.json");
+  if (fs.existsSync(manifestPath)) {
+    try {
+      const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+      for (const entry of manifest.files || []) {
+        if (!entry?.fileName) continue;
+        localFiles.add(entry.fileName);
+        const domainLoc = `${SITE_URL}/images/${encodeURIComponent(entry.fileName)}`;
+        if (entry.sourceUrl) {
+          sourceMap.set(entry.sourceUrl.trim(), domainLoc);
+          sourceMap.set(normalizeRemoteImageKey(entry.sourceUrl), domainLoc);
+        }
+      }
+    } catch {
+      // ignore manifest read error
+    }
+  }
+  return {
+    resolve(rawUrl) {
+      if (!rawUrl) return "";
+      const trimmed = String(rawUrl).trim().replace(/&amp;/g, "&");
+      if (!trimmed) return "";
+      if (trimmed.startsWith("/images/")) {
+        return `${SITE_URL}${trimmed}`;
+      }
+      if (/^https?:\/\/(?:www\.)?mdshinhasarder\.com\/images\//i.test(trimmed)) {
+        return trimmed.replace(/^https?:\/\/www\.mdshinhasarder\.com/i, SITE_URL);
+      }
+      if (trimmed === "/profile.webp" || trimmed.endsWith("/profile.webp")) {
+        return localFiles.has("profile.webp") ? `${SITE_URL}/images/profile.webp` : `${SITE_URL}/profile.webp`;
+      }
+      if (trimmed === "/profile-photo.webp" || trimmed.endsWith("/profile-photo.webp")) {
+        return localFiles.has("profile-photo.webp") ? `${SITE_URL}/images/profile-photo.webp` : `${SITE_URL}/profile-photo.webp`;
+      }
+      if (trimmed === "/hero-portrait.jpg" || trimmed.endsWith("/hero-portrait.jpg")) {
+        return localFiles.has("hero-portrait.jpg") ? `${SITE_URL}/images/hero-portrait.jpg` : `${SITE_URL}/hero-portrait.jpg`;
+      }
+      if (trimmed === "/hero-bg.jpg" || trimmed.endsWith("/hero-bg.jpg")) {
+        return localFiles.has("hero-bg.jpg") ? `${SITE_URL}/images/hero-bg.jpg` : `${SITE_URL}/hero-bg.jpg`;
+      }
+      const mapped = sourceMap.get(trimmed) || sourceMap.get(normalizeRemoteImageKey(trimmed));
+      if (mapped) return mapped;
+      if (trimmed.startsWith("/")) return `${SITE_URL}${trimmed}`;
+      return normalizeRemoteImageKey(trimmed);
+    },
+    localFiles,
+  };
+}
+
+function cleanUrl(url, resolver) {
   if (!url) return "";
+  if (resolver) return resolver.resolve(url);
   let u = String(url).trim();
   if (u.startsWith("/")) {
     u = `${SITE_URL}${u}`;
@@ -244,10 +311,98 @@ const SONG_CATALOG = [
   {
     title: "Pagol Mon Kra",
     cover: "https://cdn-images.dzcdn.net/images/artist/320f1ca7b8ad6b32616063a98a305a58/1000x1000.jpg",
-    youtubeId: "ogzm5SsMc18",
+    youtubeId: "AZmbRgxwW98",
     genre: "Folk Fusion",
     year: "2025",
     description: "Bengali folk melody traditions reimagined through acoustic modern arrangement by MD. Shinha Sarder.",
+  },
+  {
+    title: "I Wait Where You Forgot",
+    cover: "https://cdn-images.dzcdn.net/images/artist/320f1ca7b8ad6b32616063a98a305a58/1000x1000.jpg",
+    youtubeId: "7wUxCorK2CI",
+    genre: "Ambient Ballad",
+    year: "2025",
+    description: "Lyrical ambient soundtrack by MD. Shinha Sarder.",
+  },
+  {
+    title: "We Spoke Through Broken Hearts",
+    cover: "https://cdn-images.dzcdn.net/images/artist/320f1ca7b8ad6b32616063a98a305a58/1000x1000.jpg",
+    youtubeId: "l3VHNH9RP6w",
+    genre: "Acoustic Pop",
+    year: "2025",
+    description: "Gentle acoustic reflections exploring healing, resilience, and emotional truth by MD. Shinha Sarder.",
+  },
+  {
+    title: "Our Memories Hurt in Silence",
+    cover: "https://cdn-images.dzcdn.net/images/artist/320f1ca7b8ad6b32616063a98a305a58/1000x1000.jpg",
+    youtubeId: "t7pERNb1o9E",
+    genre: "Modern Classical",
+    year: "2025",
+    description: "Gentle acoustic guitar arpeggios layered with soft orchestral pads by MD. Shinha Sarder.",
+  },
+  {
+    title: "Only Silence Answered My Love",
+    cover: "https://cdn-images.dzcdn.net/images/artist/320f1ca7b8ad6b32616063a98a305a58/1000x1000.jpg",
+    youtubeId: "xtz2YxkLBZE",
+    genre: "Lo-Fi Instrumental",
+    year: "2025",
+    description: "Deep ambient meditation on quietude, distance, and unresolved affection by MD. Shinha Sarder.",
+  },
+  {
+    title: "Love Cries Behind Closed Eyes",
+    cover: "https://cdn-images.dzcdn.net/images/artist/320f1ca7b8ad6b32616063a98a305a58/1000x1000.jpg",
+    youtubeId: "LwiUZExjuDE",
+    genre: "Ambient Piano",
+    year: "2025",
+    description: "Soothing piano themes intertwined with ambient choral undertones by MD. Shinha Sarder.",
+  },
+  {
+    title: "Your Silence Broke My Heart",
+    cover: "https://cdn-images.dzcdn.net/images/artist/320f1ca7b8ad6b32616063a98a305a58/1000x1000.jpg",
+    youtubeId: "DIlnDQ0qSqg",
+    genre: "Acoustic / Cello",
+    year: "2025",
+    description: "Quiet contemplative piece with warm acoustic harmonies and poignant cello lines by MD. Shinha Sarder.",
+  },
+  {
+    title: "Ami Chini Go Chini Tomare (I Recognize You)",
+    cover: "https://i.ytimg.com/vi/URXjye9UIHk/hqdefault.jpg",
+    youtubeId: "URXjye9UIHk",
+    genre: "Bangla Folk Song",
+    year: "2025",
+    description: "Traditional Bengali song performance by MD. Shinha Sarder.",
+  },
+  {
+    title: "Murobbi Murobbi (JKS Club Concert)",
+    cover: "https://cdn-images.dzcdn.net/images/artist/320f1ca7b8ad6b32616063a98a305a58/1000x1000.jpg",
+    youtubeId: "J8YT9F4GUGc",
+    genre: "Cultural Contemporary",
+    year: "2025",
+    description: "Live concert performance by MD. Shinha Sarder at Shirgati, Khulna.",
+  },
+  {
+    title: "Praneer Shahor Khulna (Beloved Khulna City)",
+    cover: "https://i.ytimg.com/vi/ogzm5SsMc18/hqdefault.jpg",
+    youtubeId: "ogzm5SsMc18",
+    genre: "Cinematic Soundtrack",
+    year: "2025",
+    description: "Tribute poem and melodic composition honoring Khulna by MD. Shinha Sarder.",
+  },
+  {
+    title: "Amader Praner Bangladesh (Aguner Moton)",
+    cover: "https://cdn-images.dzcdn.net/images/artist/320f1ca7b8ad6b32616063a98a305a58/1000x1000.jpg",
+    youtubeId: "v9utoeDkhqM",
+    genre: "Acoustic Vocal",
+    year: "2025",
+    description: "Passionate vocal and acoustic composition by MD. Shinha Sarder.",
+  },
+  {
+    title: "Ramadan Mubarak & Fajr Azan (Dawn Melody)",
+    cover: "https://cdn-images.dzcdn.net/images/artist/320f1ca7b8ad6b32616063a98a305a58/1000x1000.jpg",
+    youtubeId: "vgaKWl4QSuI",
+    genre: "Spiritual Ambient",
+    year: "2025",
+    description: "Peaceful spiritual dawn composition by MD. Shinha Sarder.",
   },
   {
     title: "Fajr Azan",
@@ -403,10 +558,9 @@ const CORE_ROUTES = [
 ];
 
 /**
- * Crawl posts from public/posts-sync.json
- * Extracts featured covers AND all embedded <img src="..."> in the post content HTML.
+ * Crawl posts & pages from local sync JSON (resolving all remote URLs to /images/<fileName> when synced)
  */
-function crawlPosts() {
+function crawlPosts(resolver) {
   const postItems = [];
   const syncFile = path.join(ROOT_DIR, "public", "posts-sync.json");
 
@@ -427,10 +581,10 @@ function crawlPosts() {
       const postImages = [];
       const seenImgs = new Set();
 
-      // Featured Cover Image
+      // Featured Cover Image (resolved to canonical /images/... when synced)
       if (post.image && typeof post.image === "string" && post.image.trim()) {
-        const cover = cleanUrl(post.image);
-        if (!seenImgs.has(cover)) {
+        const cover = cleanUrl(post.image, resolver);
+        if (cover && !seenImgs.has(cover)) {
           seenImgs.add(cover);
           postImages.push({
             loc: cover,
@@ -448,15 +602,15 @@ function crawlPosts() {
         let imgIndex = 1;
         while ((match = imgRegex.exec(post.content)) !== null) {
           const rawSrc = match[2];
-          if (!rawSrc) continue;
+          if (!rawSrc || rawSrc.startsWith("data:") || rawSrc.startsWith("blob:")) continue;
 
           // Filter out tracking pixels / blank gifs
           if (rawSrc.includes("blank.gif") || rawSrc.includes("pixel.gif") || rawSrc.includes("spacer.gif")) {
             continue;
           }
 
-          const fullImgUrl = cleanUrl(rawSrc);
-          if (seenImgs.has(fullImgUrl)) continue;
+          const fullImgUrl = cleanUrl(rawSrc, resolver);
+          if (!fullImgUrl || seenImgs.has(fullImgUrl)) continue;
           seenImgs.add(fullImgUrl);
 
           // Extract alt or title if present in tag attributes
@@ -495,7 +649,76 @@ function crawlPosts() {
 }
 
 /**
- * Crawl local filesystem images in public/
+ * Crawl pages from public/pages-sync.json
+ */
+function crawlPages(resolver) {
+  const pageItems = [];
+  const syncFile = path.join(ROOT_DIR, "public", "pages-sync.json");
+  if (!fs.existsSync(syncFile)) return pageItems;
+
+  const pageRouteMap = {
+    songs: "/songs",
+    gallery: "/gallery",
+    publication: "/publications",
+    publications: "/publications",
+    books: "/books",
+    biography: "/biography",
+    about: "/biography",
+    home: "/",
+  };
+
+  try {
+    const pages = JSON.parse(fs.readFileSync(syncFile, "utf-8"));
+    if (!Array.isArray(pages)) return pageItems;
+
+    for (const page of pages) {
+      if (!page?.slug || page.status === "draft") continue;
+      const slugKey = String(page.slug).toLowerCase().replace(/\.html?$/, "");
+      const route = pageRouteMap[slugKey] || `/p/${encodeURIComponent(slugKey)}.html`;
+      const pageUrl = `${SITE_URL}${route}`;
+      const pageTitle = page.title && page.title !== "Untitled Page" ? page.title : "MD. Shinha Sarder";
+      const pageImages = [];
+      const seenImgs = new Set();
+
+      const candidates = [];
+      if (page.image) candidates.push(page.image);
+      for (const m of (page.content || "").matchAll(/<img\b[^>]*?src=["']([^"']+)["'][^>]*>/gi)) {
+        if (m[1]) candidates.push(m[1]);
+      }
+      let idx = 1;
+      for (const rawSrc of candidates) {
+        if (!rawSrc || rawSrc.startsWith("data:") || rawSrc.startsWith("blob:")) continue;
+        if (rawSrc.includes("blank.gif") || rawSrc.includes("pixel.gif") || rawSrc.includes("spacer.gif")) continue;
+        const resolved = cleanUrl(rawSrc, resolver);
+        if (!resolved || seenImgs.has(resolved)) continue;
+        seenImgs.add(resolved);
+        pageImages.push({
+          loc: resolved,
+          title: `${pageTitle} (Photo ${idx}) — MD. Shinha Sarder`,
+          caption: `Official media featured on ${pageTitle} by MD. Shinha Sarder.`,
+          geo_location: GEO_LOCATION,
+        });
+        idx++;
+      }
+
+      if (pageImages.length > 0) {
+        pageItems.push({
+          loc: pageUrl,
+          images: pageImages,
+          lastmod: (page.updated || page.published || new Date().toISOString()).split("T")[0],
+        });
+      }
+    }
+  } catch (err) {
+    console.warn("[Image Sitemap Service] Error reading pages-sync.json:", err.message);
+  }
+
+  return pageItems;
+}
+
+/**
+ * Crawl local filesystem images in public/, deduplicating alias copies so every unique image
+ * is cleanly represented on its canonical landing page and /gallery.
  */
 function crawlLocalAssets() {
   const manifestPath = path.join(ROOT_DIR, "public", "images-manifest.json");
@@ -503,10 +726,36 @@ function crawlLocalAssets() {
   const knownMetadata = new Map(LOCAL_ASSET_METADATA.map((item) => [path.basename(item.file), item]));
   if (!fs.existsSync(manifestPath)) return localImages;
 
+  const seenSourceUrls = new Set();
+  const seenSizesAndCategory = new Set();
+
   try {
     const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
-    for (const image of manifest.files || []) {
+    // Sort so descriptive/canonical filenames (e.g. *.track-art.jpg, md-shinha-sarder-*) come before short aliases
+    const files = [...(manifest.files || [])].sort((a, b) => {
+      const aScore = (a.fileName?.includes("track-art") || a.fileName?.startsWith("md-shinha-sarder") ? 0 : 1);
+      const bScore = (b.fileName?.includes("track-art") || b.fileName?.startsWith("md-shinha-sarder") ? 0 : 1);
+      return aScore - bScore || String(a.fileName || "").localeCompare(String(b.fileName || ""));
+    });
+
+    for (const image of files) {
       if (!image.fileName || !/\.(?:webp|jpe?g|png|gif|svg)$/i.test(image.fileName)) continue;
+      if (image.category === "Books & Publications" || image.category === "Music & Songs") {
+        // Handled cleanly on /books and /songs below
+        continue;
+      }
+      // Deduplicate identical sourceUrl or identical size+category aliases
+      if (image.sourceUrl) {
+        const normSource = normalizeRemoteImageKey(image.sourceUrl);
+        if (seenSourceUrls.has(normSource)) continue;
+        seenSourceUrls.add(normSource);
+      }
+      if (image.size && image.category) {
+        const sig = `${image.category}:${image.size}`;
+        if (seenSizesAndCategory.has(sig) && !knownMetadata.has(image.fileName)) continue;
+        seenSizesAndCategory.add(sig);
+      }
+
       const metadata = knownMetadata.get(image.fileName);
       const imagePath = `/images/${encodeURIComponent(image.fileName)}`;
       localImages.push({
@@ -530,6 +779,7 @@ function crawlLocalAssets() {
  */
 export async function generateImageSitemap(options = {}) {
   const nowIso = new Date().toISOString().split("T")[0];
+  const resolver = loadImageResolver();
   const urlMap = new Map(); // loc -> { loc, images: [], lastmod, priority, changefreq, seenImgs }
 
   const ensureUrlEntry = (pageLoc, lastmod = nowIso, priority = "0.8", changefreq = "weekly") => {
@@ -569,8 +819,8 @@ export async function generateImageSitemap(options = {}) {
   const addImageToUrl = (pageLoc, imgObj, lastmod = nowIso) => {
     if (!imgObj || !imgObj.loc) return;
     const entry = ensureUrlEntry(pageLoc, lastmod);
-    const cleanImgLoc = cleanUrl(imgObj.loc);
-    if (entry.seenImgs.has(cleanImgLoc)) return;
+    const cleanImgLoc = cleanUrl(imgObj.loc, resolver);
+    if (!cleanImgLoc || entry.seenImgs.has(cleanImgLoc)) return;
     entry.seenImgs.add(cleanImgLoc);
     entry.images.push({
       loc: cleanImgLoc,
@@ -585,15 +835,19 @@ export async function generateImageSitemap(options = {}) {
   const localAssets = crawlLocalAssets();
   for (const asset of localAssets) {
     addImageToUrl(`${SITE_URL}${asset.landingPath}`, asset);
+    if (asset.landingPath !== "/gallery") {
+      addImageToUrl(`${SITE_URL}/gallery`, asset);
+    }
   }
 
   // 2. Index book covers only when the generated image is actually present.
   const imageDir = path.join(ROOT_DIR, "public", "images");
   if (!fs.existsSync(imageDir)) fs.mkdirSync(imageDir, { recursive: true });
+  const dirFiles = fs.readdirSync(imageDir);
   let bookImageCount = 0;
   for (const book of BOOK_CATALOG) {
     const slug = book.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)+/g, "").slice(0, 60);
-    const fileName = fs.readdirSync(imageDir).find((file) => file.startsWith(`${slug}.`) && /\.(?:webp|jpe?g|png)$/i.test(file));
+    const fileName = dirFiles.find((file) => file.startsWith(`${slug}.`) && /\.(?:webp|jpe?g|png)$/i.test(file));
     if (!fileName) continue;
     const bookImg = {
       loc: `${SITE_URL}/images/${encodeURIComponent(fileName)}`,
@@ -602,6 +856,7 @@ export async function generateImageSitemap(options = {}) {
       geo_location: GEO_LOCATION,
     };
     addImageToUrl(`${SITE_URL}/books`, bookImg);
+    addImageToUrl(`${SITE_URL}/gallery`, bookImg);
     bookImageCount += 1;
   }
 
@@ -610,24 +865,40 @@ export async function generateImageSitemap(options = {}) {
   for (const song of SONG_CATALOG) {
     const slug = song.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)+/g, "").slice(0, 60);
     const fileName = `${slug}.track-art.jpg`;
-    if (!fs.existsSync(path.join(imageDir, fileName))) continue;
+    const altSlug = song.title.replace(/['’]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)+/g, "").slice(0, 60);
+    const resolvedName = fs.existsSync(path.join(imageDir, fileName))
+      ? fileName
+      : fs.existsSync(path.join(imageDir, `${altSlug}.track-art.jpg`))
+        ? `${altSlug}.track-art.jpg`
+        : null;
+    if (!resolvedName) continue;
     const songImg = {
-      loc: `${SITE_URL}/images/${encodeURIComponent(fileName)}`,
+      loc: `${SITE_URL}/images/${encodeURIComponent(resolvedName)}`,
       title: `${song.title} — Single Artwork | MD. Shinha Sarder`,
       caption: `${song.description} (${song.year}, ${song.genre}) released by musical artist MD. Shinha Sarder on Deezer and Spotify.`,
       geo_location: GEO_LOCATION,
     };
     addImageToUrl(`${SITE_URL}/songs`, songImg);
+    addImageToUrl(`${SITE_URL}/gallery`, songImg);
     songImageCount += 1;
   }
 
+  // 4. Crawl & Index All Pages Images
+  const pageItems = crawlPages(resolver);
+  for (const pg of pageItems) {
+    ensureUrlEntry(pg.loc, pg.lastmod, "0.8", "weekly");
+    for (const img of pg.images) {
+      addImageToUrl(pg.loc, img, pg.lastmod);
+      addImageToUrl(`${SITE_URL}/gallery`, img, pg.lastmod);
+    }
+  }
+
   // 5. Crawl & Index All Post Covers + In-Content Embedded Images
-  const postItems = crawlPosts();
+  const postItems = crawlPosts(resolver);
   for (const post of postItems) {
     ensureUrlEntry(post.loc, post.lastmod, "0.8", "weekly");
     for (const img of post.images) {
       addImageToUrl(post.loc, img, post.lastmod);
-      // Also aggregate in gallery
       addImageToUrl(`${SITE_URL}/gallery`, img, post.lastmod);
     }
   }
@@ -676,12 +947,11 @@ export async function generateImageSitemap(options = {}) {
   lines.push("</urlset>");
   const xmlContent = lines.join("\n");
 
-  // Output targets: write unified mixed sitemap to BOTH sitemap.xml and image-sitemap.xml
+  // Output targets: write unified image sitemap to public/, dist/, and dist/client/
   const writeTargets = [
-    path.join(ROOT_DIR, "public", "sitemap.xml"),
     path.join(ROOT_DIR, "public", "image-sitemap.xml"),
-    path.join(ROOT_DIR, "dist", "sitemap.xml"),
     path.join(ROOT_DIR, "dist", "image-sitemap.xml"),
+    path.join(ROOT_DIR, "dist", "client", "image-sitemap.xml"),
   ];
 
   for (const targetFile of writeTargets) {

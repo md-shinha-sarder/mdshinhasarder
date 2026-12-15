@@ -1,13 +1,21 @@
 User-agent: *
 Allow: /
+Disallow: /admin
+Disallow: /auth
+Disallow: /api/
 
 User-agent: Googlebot
 Allow: /
+Disallow: /admin
+Disallow: /auth
 
 User-agent: Googlebot-News
 Allow: /
 
 User-agent: Googlebot-Image
+Allow: /
+
+User-agent: Googlebot-Video
 Allow: /
 
 User-agent: Bingbot
@@ -20,4 +28,7 @@ User-agent: facebookexternalhit
 Allow: /
 
 Sitemap: https://mdshinhasarder.com/sitemap-index.xml
+Sitemap: https://mdshinhasarder.com/sitemap.xml
+Sitemap: https://mdshinhasarder.com/image-sitemap.xml
+Sitemap: https://mdshinhasarder.com/video-sitemap.xml
 

@@ -213,6 +213,17 @@ async function prepareImages() {
     "Lost Between Love and Pride",
     "Love Whispered but You Left",
     "Pagol Mon Kra",
+    "I Wait Where You Forgot",
+    "We Spoke Through Broken Hearts",
+    "Our Memories Hurt in Silence",
+    "Only Silence Answered My Love",
+    "Love Cries Behind Closed Eyes",
+    "Your Silence Broke My Heart",
+    "Ami Chini Go Chini Tomare (I Recognize You)",
+    "Murobbi Murobbi (JKS Club Concert)",
+    "Praneer Shahor Khulna (Beloved Khulna City)",
+    "Amader Praner Bangladesh (Aguner Moton)",
+    "Ramadan Mubarak & Fajr Azan (Dawn Melody)",
     "Fajr Azan",
     "Echoes in the Rain",
     "Night Drift in Khulna",
@@ -222,6 +233,7 @@ async function prepareImages() {
     "Tears of the Cloud",
     "Midnight Solitude",
     "Breathe in Stillness",
+    "Dreamer's Journey",
     "Dreamers Journey",
   ];
 
@@ -288,8 +300,63 @@ async function prepareImages() {
     }
   }
 
+  // 4b. Also include any uploaded photos registered in Supabase public.media table
+  try {
+    const supabaseUrl = (process.env.VITE_SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || "https://hpnndbmyibbgrlskskyt.supabase.co").replace(/\/+$/, "");
+    const supabaseKey = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || "sb_publishable_1Cio41beIHbD61Vj7AnQMA_6kSM5pI7";
+    const mediaRows = await new Promise((resolve) => {
+      const req = https.get(
+        `${supabaseUrl}/rest/v1/media?select=name,path,url,mime_type&order=created_at.desc&limit=500`,
+        { headers: { apikey: supabaseKey, Authorization: `Bearer ${supabaseKey}`, Accept: "application/json" }, timeout: 6000 },
+        (res) => {
+          let raw = "";
+          res.on("data", (c) => { raw += c; });
+          res.on("end", () => {
+            try {
+              const parsed = JSON.parse(raw);
+              resolve(Array.isArray(parsed) ? parsed : []);
+            } catch {
+              resolve([]);
+            }
+          });
+        }
+      );
+      req.on("error", () => resolve([]));
+      req.on("timeout", () => { req.destroy(); resolve([]); });
+    });
+
+    for (const row of mediaRows) {
+      const rawName = String(row.path || row.name || "").split("/").pop()?.split("?")[0] || "";
+      if (!rawName || !/\.(webp|jpg|jpeg|png|svg|ico|gif)$/i.test(rawName)) continue;
+      const safeName = rawName.replace(/[^a-zA-Z0-9._-]/g, "-");
+      const destPath = path.join(IMAGES_DIR, safeName);
+      const storageUrl = `${supabaseUrl}/storage/v1/object/public/media/${encodeURIComponent(safeName)}`;
+      const remoteCandidate = /^https?:\/\//i.test(String(row.url || "")) && !String(row.url).includes("/images/")
+        ? String(row.url)
+        : storageUrl;
+
+      if (!metaByFile.has(safeName)) {
+        metaByFile.set(safeName, {
+          title: row.name || safeName.replace(/\.[^/.]+$/, "").replace(/[-_.]+/g, " "),
+          category: "Site Media",
+          sourceUrl: remoteCandidate,
+        });
+      }
+      if (!fs.existsSync(destPath) || fs.statSync(destPath).size <= 500) {
+        syncTasks.push(async () => {
+          const ok = await downloadImage(storageUrl, destPath);
+          if (!ok && remoteCandidate !== storageUrl) {
+            await downloadImage(remoteCandidate, destPath);
+          }
+        });
+      }
+    }
+  } catch {
+    // non-blocking when offline
+  }
+
   if (syncTasks.length > 0) {
-    console.log(`▶ [SEO Images] Syncing ${syncTasks.length} post/page photos into public/images/...`);
+    console.log(`▶ [SEO Images] Syncing ${syncTasks.length} post/page/media photos into public/images/...`);
     await runWithConcurrency(syncTasks, 8);
   }
 

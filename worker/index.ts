@@ -265,6 +265,26 @@ interface ManifestFile {
   [key: string]: unknown;
 }
 
+interface PublishedContent {
+  slug?: string;
+  title?: string;
+  excerpt?: string;
+  content?: string;
+  cover_url?: string;
+  images?: string[];
+  url?: string;
+  published_at?: string;
+  created_at?: string;
+  updated_at?: string;
+}
+
+interface PublicMedia {
+  name?: string;
+  path?: string;
+  url?: string;
+  mime_type?: string;
+}
+
 async function listImages(request: Request, env: WorkerEnv): Promise<Response> {
   const origin = siteUrl(env);
   const manifest = await loadStaticJson<{ files?: ManifestFile[] }>(request, env, "/images-manifest.json");
@@ -572,25 +592,376 @@ async function mediaRegistry(request: Request, env: WorkerEnv): Promise<Response
   return jsonResponse(Array.isArray(registry) ? registry : []);
 }
 
-async function generateImageSitemap(request: Request, env: WorkerEnv): Promise<Response> {
-  const imageSitemap = await fetchStaticAsset(request, env, "/image-sitemap.xml");
-  const contentType = imageSitemap.headers.get("content-type") || "";
-  if (!imageSitemap.ok || !contentType.includes("xml")) {
-    return jsonResponse({ success: false, error: "Image sitemap is generated during the production build" }, 503);
+function xmlEscape(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
+}
+
+function plainText(value: string, limit: number): string {
+  return value
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&nbsp;|&#160;/gi, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, limit);
+}
+
+function canonicalPostUrl(post: PublishedContent, origin: string): string {
+  const dateFromUrl = post.url?.match(/\/(\d{4})\/(\d{2})\//);
+  const dateFromPublished = String(post.published_at || "").match(/^(\d{4})-(\d{2})/);
+  const date = dateFromUrl || dateFromPublished;
+  const slug = encodeURIComponent(post.slug || "");
+  return date
+    ? `${origin}/${date[1]}/${date[2]}/${slug}`
+    : `${origin}/post/${slug}`;
+}
+
+function canonicalPageUrl(page: PublishedContent, origin: string): string {
+  const slug = String(page.slug || "").toLowerCase().replace(/\.html?$/, "");
+  const routeBySlug: Record<string, string> = {
+    about: "/biography",
+    biography: "/biography",
+    blog: "/posts",
+    books: "/books",
+    gallery: "/gallery",
+    home: "/",
+    music: "/songs",
+    publication: "/publications",
+    publications: "/publications",
+    songs: "/songs",
+  };
+  return `${origin}${routeBySlug[slug] || `/p/${encodeURIComponent(slug)}.html`}`;
+}
+
+function sitemapImageUrl(raw: string, origin: string): string | null {
+  const value = raw.trim().replace(/&amp;/g, "&");
+  if (!value || /^(?:data|blob):/i.test(value) || /(?:blank|pixel|spacer)\.gif/i.test(value)) return null;
+  try {
+    const url = new URL(value, origin);
+    if (url.protocol !== "http:" && url.protocol !== "https:") return null;
+    return url.toString();
+  } catch {
+    return null;
   }
-  if (new URL(request.url).searchParams.get("format") === "xml") {
-    return withHeaders(imageSitemap, new Headers({
-      "Content-Type": "application/xml; charset=utf-8",
-      "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400",
-    }));
+}
+
+function collectContentImages(content: PublishedContent, pageUrl: string, origin: string) {
+  const images = new Map<string, { title: string; caption: string }>();
+  const add = (rawUrl: string, title: string, caption: string) => {
+    const loc = sitemapImageUrl(rawUrl, origin);
+    if (loc && !images.has(loc)) {
+      images.set(loc, { title: plainText(title, 200), caption: plainText(caption, 500) });
+    }
+  };
+
+  if (content.cover_url) {
+    add(content.cover_url, `${content.title || "Article"} — Featured Image`, content.excerpt || content.title || "Featured image");
   }
-  const manifest = await loadStaticJson<{ files?: ManifestFile[] }>(request, env, "/images-manifest.json");
-  const totalImages = Array.isArray(manifest?.files) ? manifest.files.length : 0;
-  return jsonResponse({
-    success: true,
-    message: "Image sitemap is available and refreshed during the production build",
-    stats: { totalImages, totalUrls: 0, lastUpdated: new Date().toISOString() },
+  for (const [index, image] of (content.images || []).entries()) {
+    add(image, `${content.title || "Page"} image ${index + 1}`, content.title || "Page image");
+  }
+  const imageTag = /<img\b[^>]*>/gi;
+  for (const match of content.content?.matchAll(imageTag) || []) {
+    const tag = match[0];
+    const src = tag.match(/\bsrc\s*=\s*(["'])(.*?)\1/i)?.[2];
+    if (!src) continue;
+    const alt = tag.match(/\balt\s*=\s*(["'])(.*?)\1/i)?.[2];
+    const title = tag.match(/\btitle\s*=\s*(["'])(.*?)\1/i)?.[2];
+    add(src, title || alt || `${content.title || "Page"} image`, alt || content.excerpt || content.title || "Image");
+  }
+  return { pageUrl, images };
+}
+
+async function fetchSitemapRows<T>(env: WorkerEnv, table: string, query: string): Promise<T[]> {
+  const baseQuery = query.replace(/&limit=\d+/, "").replace(/&offset=\d+/, "");
+  const allRows: T[] = [];
+  const pageSize = 500;
+  const maximumRows = 50_000;
+
+  for (let offset = 0; offset <= maximumRows; offset += pageSize) {
+    const response = await fetch(
+      `${supabaseUrl(env)}/rest/v1/${table}?${baseQuery}&limit=${pageSize}&offset=${offset}`,
+      { headers: supabaseHeaders(env) }
+    );
+    if (!response.ok) throw new Error(`Could not load published ${table} for sitemap (${response.status})`);
+    const rows = (await response.json()) as T[];
+    if (!Array.isArray(rows)) throw new Error(`Supabase returned invalid ${table} sitemap data`);
+    if (offset === maximumRows && rows.length) {
+      throw new Error(`Published ${table} exceed the 50,000-URL sitemap limit`);
+    }
+    allRows.push(...rows);
+    if (rows.length < pageSize) return allRows;
+  }
+  return allRows;
+}
+
+async function fetchSitemapData(env: WorkerEnv, includeMedia: boolean) {
+  const [posts, pages, media] = await Promise.all([
+    fetchSitemapRows<PublishedContent>(
+      env,
+      "posts",
+      "select=slug,title,excerpt,content,cover_url,published_at,created_at,updated_at&status=eq.published&order=published_at.desc&limit=1000"
+    ),
+    fetchSitemapRows<PublishedContent>(
+      env,
+      "pages",
+      "select=slug,title,content,cover_url,images,created_at,updated_at&status=eq.published&limit=200"
+    ),
+    includeMedia
+      ? fetchSitemapRows<PublicMedia>(
+          env,
+          "media",
+          "select=name,path,url,mime_type&order=created_at.desc&limit=1000"
+        )
+      : Promise.resolve([] as PublicMedia[]),
+  ]);
+  return { posts, pages, media };
+}
+
+function mergeLivePagesIntoSitemap(xml: string, posts: PublishedContent[], pages: PublishedContent[], origin: string) {
+  const liveEntries = new Map<string, string>();
+  const addEntries = (items: PublishedContent[], resolveUrl: (item: PublishedContent) => string) => {
+    for (const item of items) {
+      if (!item.slug) continue;
+      const loc = resolveUrl(item);
+      const lastmod = item.updated_at || item.published_at || item.created_at;
+      liveEntries.set(loc, lastmod?.slice(0, 10) || "");
+    }
+  };
+  addEntries(posts, (post) => canonicalPostUrl(post, origin));
+  addEntries(pages, (page) => canonicalPageUrl(page, origin));
+
+  const existing = new Set<string>();
+  xml = xml.replace(/<url>([\s\S]*?)<\/url>/g, (block, body: string) => {
+    const serializedLoc = body.match(/<loc>(.*?)<\/loc>/)?.[1];
+    if (!serializedLoc) return block;
+    const loc = serializedLoc.replace(/&amp;/g, "&");
+    if (!liveEntries.has(loc)) return block;
+    existing.add(loc);
+    const lastmod = liveEntries.get(loc);
+    if (!lastmod) return block;
+    const lastmodXml = `<lastmod>${xmlEscape(lastmod)}</lastmod>`;
+    const updatedBody = /<lastmod>.*?<\/lastmod>/.test(body)
+      ? body.replace(/<lastmod>.*?<\/lastmod>/, lastmodXml)
+      : `${body}${lastmodXml}`;
+    return `<url>${updatedBody}</url>`;
   });
+
+  const additions = Array.from(liveEntries, ([loc, lastmod]) => {
+    if (existing.has(loc)) return "";
+    return `  <url><loc>${xmlEscape(loc)}</loc>${lastmod ? `<lastmod>${xmlEscape(lastmod)}</lastmod>` : ""}</url>`;
+  }).filter(Boolean);
+  return additions.length ? xml.replace("</urlset>", `${additions.join("\n")}\n</urlset>`) : xml;
+}
+
+function mergeLiveImagesIntoSitemap(
+  xml: string,
+  posts: PublishedContent[],
+  pages: PublishedContent[],
+  media: PublicMedia[],
+  origin: string
+) {
+  const additions = new Map<string, Map<string, { title: string; caption: string }>>();
+  const addContent = (content: PublishedContent, pageUrl: string) => {
+    const entry = collectContentImages(content, pageUrl, origin);
+    if (!entry.images.size) return;
+    const existing = additions.get(pageUrl) || new Map();
+    for (const [loc, details] of entry.images) existing.set(loc, details);
+    additions.set(pageUrl, existing);
+  };
+
+  for (const post of posts) if (post.slug) addContent(post, canonicalPostUrl(post, origin));
+  for (const page of pages) if (page.slug) addContent(page, canonicalPageUrl(page, origin));
+  for (const item of media) {
+    if (item.mime_type && !item.mime_type.startsWith("image/")) continue;
+    const fileName = sanitizeFileName(item.path || item.name || "");
+    if (!fileName || !/\.(?:avif|gif|jpe?g|png|svg|webp)$/i.test(fileName)) continue;
+    const loc = sitemapImageUrl(item.url || `${origin}${filePath(fileName)}`, origin);
+    if (!loc) continue;
+    const galleryImages = additions.get(`${origin}/gallery`) || new Map();
+    if (!galleryImages.has(loc)) {
+      galleryImages.set(loc, {
+        title: item.name || fileName.replace(/\.[^/.]+$/, "").replace(/[-_.]+/g, " "),
+        caption: "Image in the MD. Shinha Sarder photo gallery",
+      });
+    }
+    additions.set(`${origin}/gallery`, galleryImages);
+  }
+
+  const knownImages = new Map<string, Set<string>>();
+  const existingPageUrls = new Set<string>();
+  let addedImages = 0;
+  xml = xml.replace(/<url>([\s\S]*?)<\/url>/g, (block, body: string) => {
+    const serializedPageUrl = body.match(/<loc>(.*?)<\/loc>/)?.[1];
+    if (!serializedPageUrl) return block;
+    const pageUrl = serializedPageUrl.replace(/&amp;/g, "&");
+    existingPageUrls.add(pageUrl);
+    const seen = knownImages.get(pageUrl) || new Set(
+      Array.from(body.matchAll(/<image:loc>(.*?)<\/image:loc>/g), (match) => match[1])
+    );
+    knownImages.set(pageUrl, seen);
+    const images = additions.get(pageUrl);
+    if (!images) return block;
+
+    const imageXml: string[] = [];
+    for (const [loc, details] of images) {
+      const escapedLoc = xmlEscape(loc);
+      if (seen.has(escapedLoc)) continue;
+      seen.add(escapedLoc);
+      imageXml.push(
+        `<image:image><image:loc>${escapedLoc}</image:loc>` +
+        `<image:title>${xmlEscape(details.title)}</image:title>` +
+        `<image:caption>${xmlEscape(details.caption)}</image:caption></image:image>`
+      );
+      addedImages += 1;
+    }
+    return imageXml.length ? `<url>${body}${imageXml.join("")}</url>` : block;
+  });
+
+  const newBlocks: string[] = [];
+  for (const [pageUrl, images] of additions) {
+    if (existingPageUrls.has(pageUrl)) continue;
+    const imageXml = Array.from(images, ([loc, details]) => {
+      addedImages += 1;
+      return `<image:image><image:loc>${xmlEscape(loc)}</image:loc>` +
+        `<image:title>${xmlEscape(details.title)}</image:title>` +
+        `<image:caption>${xmlEscape(details.caption)}</image:caption></image:image>`;
+    });
+    if (imageXml.length) newBlocks.push(`<url><loc>${xmlEscape(pageUrl)}</loc>${imageXml.join("")}</url>`);
+  }
+  if (newBlocks.length) xml = xml.replace("</urlset>", `${newBlocks.join("\n")}\n</urlset>`);
+  const totalImages = (xml.match(/<image:loc>/g) || []).length;
+  return { xml, totalImages, totalUrls: (xml.match(/<url>/g) || []).length, addedImages };
+}
+
+function mergeLiveVideosIntoSitemap(xml: string, posts: PublishedContent[], pages: PublishedContent[], origin: string) {
+  const additions = new Map<string, Map<string, { title: string; description: string; published?: string }>>();
+  const videoPattern = /youtube(?:-nocookie)?\.com\/(?:embed|shorts)\/([\w-]{11})|youtu\.be\/([\w-]{11})|youtube\.com\/watch\?v=([\w-]{11})/gi;
+  const addContent = (item: PublishedContent, pageUrl: string) => {
+    const videos = additions.get(pageUrl) || new Map();
+    const description = plainText(item.excerpt || item.content || item.title || "Video", 500);
+    for (const match of item.content?.matchAll(videoPattern) || []) {
+      const id = match[1] || match[2] || match[3];
+      if (!id || videos.has(id)) continue;
+      videos.set(id, {
+        title: plainText(item.title || "Video", 100),
+        description,
+        published: item.published_at,
+      });
+    }
+    if (videos.size) additions.set(pageUrl, videos);
+  };
+  for (const post of posts) if (post.slug) addContent(post, canonicalPostUrl(post, origin));
+  for (const page of pages) if (page.slug) addContent(page, canonicalPageUrl(page, origin));
+
+  const seen = new Set<string>();
+  for (const block of xml.matchAll(/<url>([\s\S]*?)<\/url>/g)) {
+    const pageUrl = block[1].match(/<loc>(.*?)<\/loc>/)?.[1]?.replace(/&amp;/g, "&");
+    const ids = Array.from(block[1].matchAll(/youtube\.com\/embed\/([\w-]{11})/g), (match) => match[1]);
+    for (const id of ids) if (pageUrl) seen.add(`${pageUrl}:${id}`);
+  }
+
+  const blocks: string[] = [];
+  for (const [pageUrl, videos] of additions) {
+    const entries = Array.from(videos, ([id, video]) => {
+      if (seen.has(`${pageUrl}:${id}`)) return "";
+      seen.add(`${pageUrl}:${id}`);
+      const published = video.published && !Number.isNaN(Date.parse(video.published))
+        ? `<video:publication_date>${xmlEscape(new Date(video.published).toISOString())}</video:publication_date>`
+        : "";
+      return `<video:video><video:thumbnail_loc>https://i.ytimg.com/vi/${id}/hqdefault.jpg</video:thumbnail_loc>` +
+        `<video:title>${xmlEscape(video.title)}</video:title><video:description>${xmlEscape(video.description)}</video:description>` +
+        `<video:player_loc>https://www.youtube.com/embed/${id}</video:player_loc>${published}</video:video>`;
+    }).filter(Boolean);
+    if (entries.length) blocks.push(`<url><loc>${xmlEscape(pageUrl)}</loc>${entries.join("")}</url>`);
+  }
+  return blocks.length ? xml.replace("</urlset>", `${blocks.join("\n")}\n</urlset>`) : xml;
+}
+
+async function buildLiveSitemap(request: Request, env: WorkerEnv, sitemapPath: string) {
+  const assetRequest = new Request(new URL(request.url), { headers: request.headers });
+  const staticResponse = await fetchStaticAsset(assetRequest, env, sitemapPath);
+  const contentType = staticResponse.headers.get("content-type") || "";
+  if (!staticResponse.ok || !contentType.includes("xml")) {
+    throw new Error(`${sitemapPath} is unavailable in the deployed static assets`);
+  }
+  const [xml, data] = await Promise.all([
+    staticResponse.text(),
+    fetchSitemapData(env, sitemapPath === "/image-sitemap.xml"),
+  ]);
+  const origin = siteUrl(env);
+  if (sitemapPath === "/sitemap.xml") {
+    const updatedXml = mergeLivePagesIntoSitemap(xml, data.posts, data.pages, origin);
+    return {
+      xml: updatedXml,
+      totalUrls: (updatedXml.match(/<url>/g) || []).length,
+      totalImages: 0,
+      addedImages: 0,
+    };
+  }
+  if (sitemapPath === "/video-sitemap.xml") {
+    const updatedXml = mergeLiveVideosIntoSitemap(xml, data.posts, data.pages, origin);
+    return {
+      xml: updatedXml,
+      totalUrls: (updatedXml.match(/<url>/g) || []).length,
+      totalImages: 0,
+      addedImages: 0,
+    };
+  }
+  return mergeLiveImagesIntoSitemap(xml, data.posts, data.pages, data.media, origin);
+}
+
+async function serveLiveSitemap(request: Request, env: WorkerEnv, sitemapPath: string): Promise<Response> {
+  try {
+    const generated = await buildLiveSitemap(request, env, sitemapPath);
+    return textResponse(request.method === "HEAD" ? null : generated.xml, 200, {
+      "Cache-Control": "public, max-age=0, s-maxage=300, stale-while-revalidate=3600",
+      "Content-Type": "application/xml; charset=utf-8",
+    });
+  } catch (error) {
+    const assetRequest = new Request(new URL(request.url), { headers: request.headers });
+    const staticResponse = await fetchStaticAsset(assetRequest, env, sitemapPath);
+    if (staticResponse.ok && (staticResponse.headers.get("content-type") || "").includes("xml")) {
+      return withHeaders(staticResponse, new Headers({
+        "Cache-Control": "public, max-age=0, s-maxage=300, stale-while-revalidate=3600",
+        "X-Sitemap-Status": "static-fallback",
+      }));
+    }
+    throw error;
+  }
+}
+
+async function generateImageSitemap(request: Request, env: WorkerEnv): Promise<Response> {
+  try {
+    const generated = await buildLiveSitemap(request, env, "/image-sitemap.xml");
+    if (new URL(request.url).searchParams.get("format") === "xml") {
+      return textResponse(generated.xml, 200, {
+        "Cache-Control": "no-store",
+        "Content-Type": "application/xml; charset=utf-8",
+      });
+    }
+    return jsonResponse({
+      success: true,
+      message: "Image sitemap refreshed from published posts, pages, and uploaded media",
+      stats: {
+        totalImages: generated.totalImages,
+        totalUrls: generated.totalUrls,
+        addedImages: generated.addedImages,
+        lastUpdated: new Date().toISOString(),
+        categories: { postsWithImages: generated.addedImages },
+      },
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Could not refresh the image sitemap";
+    return jsonResponse({ success: false, error: message }, 502);
+  }
 }
 
 async function handleApi(request: Request, env: WorkerEnv): Promise<Response> {
@@ -628,6 +999,10 @@ async function handleApi(request: Request, env: WorkerEnv): Promise<Response> {
       (pathname === "/api/generate-image-sitemap" || pathname === "/api/image-sitemap/regenerate") &&
       (request.method === "GET" || request.method === "POST")
     ) return generateImageSitemap(request, env);
+    if (
+      ["/sitemap.xml", "/image-sitemap.xml", "/video-sitemap.xml"].includes(pathname) &&
+      (request.method === "GET" || request.method === "HEAD")
+    ) return serveLiveSitemap(request, env, pathname);
     return jsonResponse({ success: false, error: "API route not found" }, 404);
   } catch (error) {
     const message = error instanceof Error ? error.message : "Request failed";
@@ -642,7 +1017,11 @@ export default {
     if (redirect) return redirect;
 
     const { pathname } = new URL(request.url);
-    if (pathname.startsWith("/api/") || pathname.startsWith("/images/")) {
+    if (
+      pathname.startsWith("/api/") ||
+      pathname.startsWith("/images/") ||
+      ["/sitemap.xml", "/image-sitemap.xml", "/video-sitemap.xml"].includes(pathname)
+    ) {
       return handleApi(request, env);
     }
     if (pathname.startsWith("/media/")) {
