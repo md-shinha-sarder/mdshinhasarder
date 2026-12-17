@@ -118,6 +118,7 @@ function imageHeaders(contentType: string): Headers {
     "Content-Type": contentType,
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "SAMEORIGIN",
+    "X-Robots-Tag": "index, follow, max-image-preview:large",
     "Referrer-Policy": "strict-origin-when-cross-origin",
   });
 }
@@ -273,6 +274,9 @@ interface PublishedContent {
   cover_url?: string;
   images?: string[];
   url?: string;
+  seo_title?: string;
+  seo_description?: string;
+  tags?: string[];
   published_at?: string;
   created_at?: string;
   updated_at?: string;
@@ -765,7 +769,7 @@ function mergeLiveImagesIntoSitemap(
   xml: string,
   posts: PublishedContent[],
   pages: PublishedContent[],
-  media: PublicMedia[],
+  _media: PublicMedia[],
   origin: string
 ) {
   const additions = new Map<string, Map<string, { title: string; caption: string }>>();
@@ -773,27 +777,17 @@ function mergeLiveImagesIntoSitemap(
     const entry = collectContentImages(content, pageUrl, origin);
     if (!entry.images.size) return;
     const existing = additions.get(pageUrl) || new Map();
-    for (const [loc, details] of entry.images) existing.set(loc, details);
+    const galleryImages = additions.get(`${origin}/gallery`) || new Map();
+    for (const [loc, details] of entry.images) {
+      existing.set(loc, details);
+      if (!galleryImages.has(loc)) galleryImages.set(loc, details);
+    }
     additions.set(pageUrl, existing);
+    additions.set(`${origin}/gallery`, galleryImages);
   };
 
   for (const post of posts) if (post.slug) addContent(post, canonicalPostUrl(post, origin));
   for (const page of pages) if (page.slug) addContent(page, canonicalPageUrl(page, origin));
-  for (const item of media) {
-    if (item.mime_type && !item.mime_type.startsWith("image/")) continue;
-    const fileName = sanitizeFileName(item.path || item.name || "");
-    if (!fileName || !/\.(?:avif|gif|jpe?g|png|svg|webp)$/i.test(fileName)) continue;
-    const loc = sitemapImageUrl(item.url || `${origin}${filePath(fileName)}`, origin);
-    if (!loc) continue;
-    const galleryImages = additions.get(`${origin}/gallery`) || new Map();
-    if (!galleryImages.has(loc)) {
-      galleryImages.set(loc, {
-        title: item.name || fileName.replace(/\.[^/.]+$/, "").replace(/[-_.]+/g, " "),
-        caption: "Image in the MD. Shinha Sarder photo gallery",
-      });
-    }
-    additions.set(`${origin}/gallery`, galleryImages);
-  }
 
   const knownImages = new Map<string, Set<string>>();
   const existingPageUrls = new Set<string>();
@@ -894,7 +888,7 @@ async function buildLiveSitemap(request: Request, env: WorkerEnv, sitemapPath: s
   }
   const [xml, data] = await Promise.all([
     staticResponse.text(),
-    fetchSitemapData(env, sitemapPath === "/image-sitemap.xml"),
+    fetchSitemapData(env, false),
   ]);
   const origin = siteUrl(env);
   if (sitemapPath === "/sitemap.xml") {
@@ -919,11 +913,30 @@ async function buildLiveSitemap(request: Request, env: WorkerEnv, sitemapPath: s
 }
 
 async function serveLiveSitemap(request: Request, env: WorkerEnv, sitemapPath: string): Promise<Response> {
+  if (sitemapPath === "/sitemap-index.xml") {
+    const origin = siteUrl(env);
+    const today = new Date().toISOString().split("T")[0];
+    const indexXml = [
+      '<?xml version="1.0" encoding="UTF-8"?>',
+      '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+      `  <sitemap><loc>${xmlEscape(`${origin}/sitemap.xml`)}</loc><lastmod>${today}</lastmod></sitemap>`,
+      `  <sitemap><loc>${xmlEscape(`${origin}/image-sitemap.xml`)}</loc><lastmod>${today}</lastmod></sitemap>`,
+      `  <sitemap><loc>${xmlEscape(`${origin}/video-sitemap.xml`)}</loc><lastmod>${today}</lastmod></sitemap>`,
+      "</sitemapindex>",
+    ].join("\n");
+    return textResponse(request.method === "HEAD" ? null : indexXml, 200, {
+      "Cache-Control": "public, max-age=0, s-maxage=300, stale-while-revalidate=3600",
+      "Content-Type": "application/xml; charset=utf-8",
+      "X-Robots-Tag": "index, follow",
+    });
+  }
+
   try {
     const generated = await buildLiveSitemap(request, env, sitemapPath);
     return textResponse(request.method === "HEAD" ? null : generated.xml, 200, {
       "Cache-Control": "public, max-age=0, s-maxage=300, stale-while-revalidate=3600",
       "Content-Type": "application/xml; charset=utf-8",
+      "X-Robots-Tag": "index, follow",
     });
   } catch (error) {
     const assetRequest = new Request(new URL(request.url), { headers: request.headers });
@@ -932,10 +945,385 @@ async function serveLiveSitemap(request: Request, env: WorkerEnv, sitemapPath: s
       return withHeaders(staticResponse, new Headers({
         "Cache-Control": "public, max-age=0, s-maxage=300, stale-while-revalidate=3600",
         "X-Sitemap-Status": "static-fallback",
+        "X-Robots-Tag": "index, follow",
       }));
     }
     throw error;
   }
+}
+
+async function serveLiveFeed(request: Request, env: WorkerEnv, feedPath: "/rss.xml" | "/atom.xml"): Promise<Response> {
+  const origin = siteUrl(env);
+  try {
+    const posts = await fetchSitemapRows<PublishedContent>(
+      env,
+      "posts",
+      "select=slug,title,excerpt,content,cover_url,published_at,created_at,updated_at&status=eq.published&order=published_at.desc&limit=50"
+    );
+    if (!posts.length) throw new Error("No live posts");
+
+    if (feedPath === "/rss.xml") {
+      const items = posts.slice(0, 20).map((post) => {
+        const link = canonicalPostUrl(post, origin);
+        const desc = plainText(post.excerpt || post.content || post.title || "", 320);
+        const pub = post.published_at || post.created_at;
+        const pubTag = pub && !Number.isNaN(Date.parse(pub))
+          ? `<pubDate>${xmlEscape(new Date(pub).toUTCString())}</pubDate>`
+          : "";
+        return `    <item>\n      <title>${xmlEscape(post.title || "Article")}</title>\n      <link>${xmlEscape(link)}</link>\n      <guid>${xmlEscape(link)}</guid>${pubTag ? `\n      ${pubTag}` : ""}\n      <description>${xmlEscape(desc)}</description>\n    </item>`;
+      });
+      const rssXml = [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">',
+        "  <channel>",
+        "    <title>MD. Shinha Sarder</title>",
+        `    <link>${xmlEscape(origin)}</link>`,
+        "    <description>Founder &amp; CEO of IT Tech BD and Biostar TV World. Articles, technology insights and publications by MD. Shinha Sarder.</description>",
+        "    <language>en-US</language>",
+        `    <lastBuildDate>${xmlEscape(new Date().toUTCString())}</lastBuildDate>`,
+        `    <atom:link href="${xmlEscape(`${origin}/rss.xml`)}" rel="self" type="application/rss+xml"/>`,
+        ...items,
+        "  </channel>",
+        "</rss>",
+      ].join("\n");
+      return textResponse(request.method === "HEAD" ? null : rssXml, 200, {
+        "Cache-Control": "public, max-age=0, s-maxage=300, stale-while-revalidate=3600",
+        "Content-Type": "application/rss+xml; charset=utf-8",
+        "X-Robots-Tag": "index, follow",
+      });
+    }
+
+    const entries = posts.slice(0, 15).map((post) => {
+      const link = canonicalPostUrl(post, origin);
+      const desc = plainText(post.excerpt || post.content || post.title || "", 320);
+      const updated = post.updated_at || post.published_at || post.created_at || new Date().toISOString();
+      const isoUpdated = !Number.isNaN(Date.parse(updated)) ? new Date(updated).toISOString() : new Date().toISOString();
+      return `  <entry>\n    <title>${xmlEscape(post.title || "Article")}</title>\n    <link href="${xmlEscape(link)}" />\n    <id>${xmlEscape(link)}</id>\n    <updated>${xmlEscape(isoUpdated)}</updated>\n    <summary>${xmlEscape(desc)}</summary>\n  </entry>`;
+    });
+    const atomXml = [
+      '<?xml version="1.0" encoding="UTF-8"?>',
+      '<feed xmlns="http://www.w3.org/2005/Atom">',
+      "  <title>MD. Shinha Sarder</title>",
+      `  <link href="${xmlEscape(`${origin}/`)}" />`,
+      `  <link href="${xmlEscape(`${origin}/atom.xml`)}" rel="self" />`,
+      `  <updated>${xmlEscape(new Date().toISOString())}</updated>`,
+      `  <id>${xmlEscape(`${origin}/`)}</id>`,
+      "  <author><name>MD. Shinha Sarder</name></author>",
+      ...entries,
+      "</feed>",
+    ].join("\n");
+    return textResponse(request.method === "HEAD" ? null : atomXml, 200, {
+      "Cache-Control": "public, max-age=0, s-maxage=300, stale-while-revalidate=3600",
+      "Content-Type": "application/atom+xml; charset=utf-8",
+      "X-Robots-Tag": "index, follow",
+    });
+  } catch {
+    const assetResponse = await fetchStaticAsset(request, env, feedPath);
+    if (assetResponse.ok) {
+      return withHeaders(assetResponse, new Headers({
+        "Cache-Control": "public, max-age=0, s-maxage=300, stale-while-revalidate=3600",
+        "X-Robots-Tag": "index, follow",
+      }));
+    }
+    return textResponse("Feed unavailable", 404, { "Cache-Control": "no-store" });
+  }
+}
+
+function escapeHtmlAttr(value: string): string {
+  return String(value || "")
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+function stripProfileSchemaFromHtml(html: string): string {
+  return html.replace(
+    /[ \t]*<script\s+type=["']application\/ld\+json["']>([\s\S]*?)<\/script>/gi,
+    (script, json) => {
+      try {
+        return JSON.parse(json)["@type"] === "ProfilePage" ? "" : script;
+      } catch {
+        return script;
+      }
+    }
+  );
+}
+
+function injectDynamicHeadSeo(
+  baseHtml: string,
+  meta: {
+    title: string;
+    description: string;
+    canonical: string;
+    image: string;
+    type: "article" | "website";
+    publishedAt?: string;
+    updatedAt?: string;
+    schemaObjects?: Record<string, unknown>[];
+  }
+): string {
+  const safeTitle = escapeHtmlAttr(meta.title);
+  const safeDescription = escapeHtmlAttr(meta.description);
+  const safeCanonical = escapeHtmlAttr(meta.canonical);
+  const safeImage = escapeHtmlAttr(meta.image);
+
+  let html = stripProfileSchemaFromHtml(baseHtml);
+  html = html.replace(/<title>.*?<\/title>/i, `<title>${safeTitle}</title>`);
+  html = html.replace(/<meta\s+name=["']description["'][^>]*>/i, `<meta name="description" content="${safeDescription}" />`);
+  html = html.replace(
+    /<meta\s+name=["']robots["'][^>]*>/i,
+    `<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />`
+  );
+  html = html.replace(
+    /<meta\s+name=["']googlebot["'][^>]*>/i,
+    `<meta name="googlebot" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />`
+  );
+  html = html.replace(
+    /<meta\s+name=["']bingbot["'][^>]*>/i,
+    `<meta name="bingbot" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />`
+  );
+  html = html.replace(/<link\s+rel=["']canonical["'][^>]*>/i, `<link rel="canonical" href="${safeCanonical}" />`);
+  html = html.replace(/<meta\s+property=["']og:title["'][^>]*>/i, `<meta property="og:title" content="${safeTitle}" />`);
+  html = html.replace(/<meta\s+property=["']og:description["'][^>]*>/i, `<meta property="og:description" content="${safeDescription}" />`);
+  html = html.replace(/<meta\s+property=["']og:url["'][^>]*>/i, `<meta property="og:url" content="${safeCanonical}" />`);
+  html = html.replace(/<meta\s+property=["']og:type["'][^>]*>/i, `<meta property="og:type" content="${meta.type}" />`);
+  html = html.replace(/<meta\s+property=["']og:image(?::[^"']+)?["'][^>]*>\s*/gi, "");
+  html = html.replace(
+    /<meta\s+property=["']og:type["'][^>]*>/i,
+    `<meta property="og:type" content="${meta.type}" />\n    <meta property="og:locale" content="en_US" />\n    <meta property="og:image" content="${safeImage}" />\n    <meta property="og:image:secure_url" content="${safeImage}" />\n    <meta property="og:image:alt" content="${safeTitle}" />`
+  );
+  html = html.replace(/<meta\s+name=["']twitter:title["'][^>]*>/i, `<meta name="twitter:title" content="${safeTitle}" />`);
+  html = html.replace(/<meta\s+name=["']twitter:description["'][^>]*>/i, `<meta name="twitter:description" content="${safeDescription}" />`);
+  html = html.replace(/<meta\s+name=["']twitter:image["'][^>]*>/i, `<meta name="twitter:image" content="${safeImage}" />`);
+  html = html.replace(/<meta\s+name=["']twitter:image:alt["'][^>]*>/i, `<meta name="twitter:image:alt" content="${safeTitle}" />`);
+
+  const extraTags: string[] = [];
+  if (meta.type === "article" && meta.publishedAt) {
+    extraTags.push(`<meta property="article:published_time" content="${escapeHtmlAttr(meta.publishedAt)}" />`);
+    extraTags.push(`<meta property="article:modified_time" content="${escapeHtmlAttr(meta.updatedAt || meta.publishedAt)}" />`);
+    extraTags.push(`<meta property="article:author" content="MD. Shinha Sarder" />`);
+  }
+  for (const schemaObj of meta.schemaObjects || []) {
+    extraTags.push(
+      `<script type="application/ld+json">${JSON.stringify(schemaObj).replace(/</g, "\\u003c")}</script>`
+    );
+  }
+  return extraTags.length ? html.replace("</head>", `    ${extraTags.join("\n    ")}\n  </head>`) : html;
+}
+
+const KNOWN_PUBLIC_SPA_PATHS = new Set([
+  "/",
+  "/posts",
+  "/blog",
+  "/gallery",
+  "/biography",
+  "/about",
+  "/books",
+  "/songs",
+  "/music",
+  "/publications",
+  "/publication",
+  "/skills",
+  "/projects",
+]);
+
+function applyStaticAssetHeaders(pathname: string, response: Response, env?: WorkerEnv): Response {
+  const contentType = response.headers.get("content-type") || "";
+  const origin = env ? siteUrl(env) : DEFAULT_SITE_URL;
+  const extra = new Headers({
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "SAMEORIGIN",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+  });
+
+  if (pathname.startsWith("/assets/")) {
+    extra.set("Cache-Control", "public, max-age=31536000, immutable");
+  } else if (pathname.startsWith("/admin") || pathname.startsWith("/auth")) {
+    extra.set("Cache-Control", "no-store");
+    extra.set("X-Robots-Tag", "noindex, nofollow");
+  } else if (contentType.includes("text/html")) {
+    extra.set("Cache-Control", "public, max-age=0, s-maxage=300, stale-while-revalidate=3600");
+    if (response.status === 404 || pathname === "/404" || pathname === "/404.html") {
+      extra.set("X-Robots-Tag", "noindex, follow");
+    } else {
+      extra.set("X-Robots-Tag", "index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1");
+      extra.set("Link", `<${origin}/sitemap-index.xml>; rel="sitemap"`);
+    }
+  } else if (contentType.startsWith("image/")) {
+    extra.set("Cache-Control", "public, max-age=86400, s-maxage=86400, stale-while-revalidate=604800");
+    extra.set("X-Robots-Tag", "index, follow, max-image-preview:large");
+  } else if (pathname === "/robots.txt" || contentType.includes("xml")) {
+    extra.set("Cache-Control", "public, max-age=0, s-maxage=300, stale-while-revalidate=3600");
+    extra.set("X-Robots-Tag", "index, follow");
+  }
+
+  return withHeaders(response, extra);
+}
+
+async function resolveDynamicPostOrPage(request: Request, env: WorkerEnv, pathname: string): Promise<Response | null> {
+  const cleanPath = pathname.replace(/\/+$/, "") || "/";
+  const postMatch =
+    cleanPath.match(/^\/(\d{4})\/(\d{2})\/([^/]+)$/) ||
+    cleanPath.match(/^\/(?:posts?|article)\/([^/]+)$/);
+  const pageMatch = cleanPath.match(/^\/p\/([^/]+)$/);
+  const isMediaRoute = pathname.startsWith("/media/") || pathname.startsWith("/images/");
+  const isPrivateSpa = pathname === "/admin" || pathname.startsWith("/admin/") || pathname === "/auth" || pathname.startsWith("/auth/");
+  const isPublicSpa = KNOWN_PUBLIC_SPA_PATHS.has(cleanPath) || isMediaRoute;
+
+  const indexResponse = await fetchStaticAsset(request, env, "/index.html");
+  if (!indexResponse.ok) return null;
+  const baseHtml = await indexResponse.text();
+  if (!baseHtml || !baseHtml.includes("<head>")) return null;
+
+  const origin = siteUrl(env);
+  if (isPrivateSpa) {
+    return textResponse(request.method === "HEAD" ? null : baseHtml, 200, {
+      "Content-Type": "text/html; charset=utf-8",
+      "Cache-Control": "no-store",
+      "X-Robots-Tag": "noindex, nofollow",
+    });
+  }
+
+  if (postMatch) {
+    const rawSlug = postMatch[postMatch.length - 1];
+    let slug = rawSlug.replace(/\.html?$/i, "");
+    try {
+      slug = decodeURIComponent(slug);
+    } catch {
+      // keep raw slug
+    }
+    try {
+      const response = await fetch(
+        `${supabaseUrl(env)}/rest/v1/posts?slug=eq.${encodeURIComponent(slug)}&status=eq.published&select=slug,title,excerpt,content,cover_url,seo_title,seo_description,tags,published_at,created_at,updated_at&limit=1`,
+        { headers: supabaseHeaders(env) }
+      );
+      if (response.ok) {
+        const rows = (await response.json()) as PublishedContent[];
+        const post = rows?.[0];
+        if (post?.slug) {
+          const canonical = canonicalPostUrl(post, origin);
+          const title = post.seo_title?.trim() || `${post.title || "Article"} - MD. Shinha Sarder`;
+          const description = plainText(post.seo_description || post.excerpt || post.content || post.title || "", 160);
+          const firstInlineImg = post.content?.match(/<img\b[^>]*?src\s*=\s*(["'])(.*?)\1/i)?.[2] || "";
+          const rawImg = post.cover_url || firstInlineImg || "";
+          const image = /^https?:\/\//i.test(rawImg)
+            ? rawImg
+            : `${origin}${rawImg.startsWith("/") ? rawImg : rawImg ? `/images/${sanitizeFileName(rawImg)}` : "/profile.webp"}`;
+          const blogPostingSchema = {
+            "@context": "https://schema.org",
+            "@type": "BlogPosting",
+            headline: (post.title || title).slice(0, 110),
+            description,
+            image: [{ "@type": "ImageObject", url: image, contentUrl: image, caption: post.title || title }],
+            datePublished: post.published_at || post.created_at,
+            dateModified: post.updated_at || post.published_at || post.created_at,
+            author: { "@type": "Person", name: "MD. Shinha Sarder", url: `${origin}/biography` },
+            publisher: {
+              "@type": "Organization",
+              name: "MD. Shinha Sarder",
+              logo: { "@type": "ImageObject", url: `${origin}/images/site-logo.png` },
+            },
+            isAccessibleForFree: true,
+            mainEntityOfPage: { "@type": "WebPage", "@id": canonical },
+          };
+          const breadcrumbSchema = {
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            itemListElement: [
+              { "@type": "ListItem", position: 1, name: "Home", item: `${origin}/` },
+              { "@type": "ListItem", position: 2, name: "Blog", item: `${origin}/posts` },
+              { "@type": "ListItem", position: 3, name: post.title || title, item: canonical },
+            ],
+          };
+          const html = injectDynamicHeadSeo(baseHtml, {
+            title,
+            description,
+            canonical,
+            image,
+            type: "article",
+            publishedAt: post.published_at || post.created_at,
+            updatedAt: post.updated_at || post.published_at || post.created_at,
+            schemaObjects: [blogPostingSchema, breadcrumbSchema],
+          });
+          return textResponse(request.method === "HEAD" ? null : html, 200, {
+            "Content-Type": "text/html; charset=utf-8",
+            "Cache-Control": "public, max-age=0, s-maxage=300, stale-while-revalidate=3600",
+            "X-Robots-Tag": "index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1",
+            "Link": `<${origin}/sitemap-index.xml>; rel="sitemap"`,
+          });
+        }
+      }
+    } catch {
+      // fall through cleanly
+    }
+  }
+
+  if (pageMatch) {
+    let slug = pageMatch[1].replace(/\.html?$/i, "");
+    try {
+      slug = decodeURIComponent(slug);
+    } catch {
+      // keep raw slug
+    }
+    try {
+      const response = await fetch(
+        `${supabaseUrl(env)}/rest/v1/pages?slug=eq.${encodeURIComponent(slug)}&status=eq.published&select=slug,title,content,cover_url,images,created_at,updated_at&limit=1`,
+        { headers: supabaseHeaders(env) }
+      );
+      if (response.ok) {
+        const rows = (await response.json()) as PublishedContent[];
+        const page = rows?.[0];
+        if (page?.slug) {
+          const canonical = canonicalPageUrl(page, origin);
+          const title = `${page.title || slug} - MD. Shinha Sarder`;
+          const description = plainText(page.content || page.title || "", 160) || `${page.title || slug} on MD. Shinha Sarder.`;
+          const firstInlineImg = page.content?.match(/<img\b[^>]*?src\s*=\s*(["'])(.*?)\1/i)?.[2] || "";
+          const rawImg = page.cover_url || (Array.isArray(page.images) && page.images[0]) || firstInlineImg || "";
+          const image = /^https?:\/\//i.test(rawImg)
+            ? rawImg
+            : `${origin}${rawImg.startsWith("/") ? rawImg : rawImg ? `/images/${sanitizeFileName(rawImg)}` : "/profile.webp"}`;
+          const webPageSchema = {
+            "@context": "https://schema.org",
+            "@type": "WebPage",
+            name: title,
+            description,
+            url: canonical,
+            primaryImageOfPage: { "@type": "ImageObject", url: image, contentUrl: image },
+            author: { "@type": "Person", name: "MD. Shinha Sarder", url: `${origin}/biography` },
+          };
+          const html = injectDynamicHeadSeo(baseHtml, {
+            title,
+            description,
+            canonical,
+            image,
+            type: "website",
+            schemaObjects: [webPageSchema],
+          });
+          return textResponse(request.method === "HEAD" ? null : html, 200, {
+            "Content-Type": "text/html; charset=utf-8",
+            "Cache-Control": "public, max-age=0, s-maxage=300, stale-while-revalidate=3600",
+            "X-Robots-Tag": "index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1",
+            "Link": `<${origin}/sitemap-index.xml>; rel="sitemap"`,
+          });
+        }
+      }
+    } catch {
+      // fall through cleanly
+    }
+  }
+
+  if (isPublicSpa) {
+    return textResponse(request.method === "HEAD" ? null : baseHtml, 200, {
+      "Content-Type": "text/html; charset=utf-8",
+      "Cache-Control": "public, max-age=0, s-maxage=300, stale-while-revalidate=3600",
+      "X-Robots-Tag": "index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1",
+      "Link": `<${origin}/sitemap-index.xml>; rel="sitemap"`,
+    });
+  }
+
+  return null;
 }
 
 async function generateImageSitemap(request: Request, env: WorkerEnv): Promise<Response> {
@@ -1000,9 +1388,13 @@ async function handleApi(request: Request, env: WorkerEnv): Promise<Response> {
       (request.method === "GET" || request.method === "POST")
     ) return generateImageSitemap(request, env);
     if (
-      ["/sitemap.xml", "/image-sitemap.xml", "/video-sitemap.xml"].includes(pathname) &&
+      ["/sitemap-index.xml", "/sitemap.xml", "/image-sitemap.xml", "/video-sitemap.xml"].includes(pathname) &&
       (request.method === "GET" || request.method === "HEAD")
     ) return serveLiveSitemap(request, env, pathname);
+    if (
+      (pathname === "/rss.xml" || pathname === "/atom.xml") &&
+      (request.method === "GET" || request.method === "HEAD")
+    ) return serveLiveFeed(request, env, pathname as "/rss.xml" | "/atom.xml");
     return jsonResponse({ success: false, error: "API route not found" }, 404);
   } catch (error) {
     const message = error instanceof Error ? error.message : "Request failed";
@@ -1020,7 +1412,7 @@ export default {
     if (
       pathname.startsWith("/api/") ||
       pathname.startsWith("/images/") ||
-      ["/sitemap.xml", "/image-sitemap.xml", "/video-sitemap.xml"].includes(pathname)
+      ["/sitemap-index.xml", "/sitemap.xml", "/image-sitemap.xml", "/video-sitemap.xml", "/rss.xml", "/atom.xml"].includes(pathname)
     ) {
       return handleApi(request, env);
     }
@@ -1038,6 +1430,13 @@ export default {
         302
       );
     }
-    return env.ASSETS.fetch(request);
+
+    const assetResponse = await env.ASSETS.fetch(request);
+    const withoutHtmlExt = pathname.replace(/\.html?$/i, "");
+    if (assetResponse.status === 404 && !/\.[a-z0-9]{2,8}$/i.test(withoutHtmlExt)) {
+      const dynamicResponse = await resolveDynamicPostOrPage(request, env, pathname);
+      if (dynamicResponse) return dynamicResponse;
+    }
+    return applyStaticAssetHeaders(pathname, assetResponse, env);
   },
 };

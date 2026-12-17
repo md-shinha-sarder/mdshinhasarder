@@ -381,10 +381,13 @@ async function main() {
   ];
 
   for (const p of posts.slice(0, 20)) {
-    const title = (p.title || "Article").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-    const desc = (p.excerpt || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const title = xmlEscape(p.title || "Article");
+    const desc = xmlEscape(stripHtml(p.seo_description || p.excerpt || p.content || p.title || "").slice(0, 320));
+    const link = xmlEscape(canonicalPostUrl(p));
+    const pub = p.published_at || p.published || p.created_at;
+    const pubTag = pub && !Number.isNaN(Date.parse(pub)) ? `\n      <pubDate>${xmlEscape(new Date(pub).toUTCString())}</pubDate>` : "";
     rssLines.push(
-      `    <item>\n      <title>${title}</title>\n      <link>${xmlEscape(canonicalPostUrl(p))}</link>\n      <guid>${xmlEscape(canonicalPostUrl(p))}</guid>\n      <description>${desc}</description>\n    </item>`
+      `    <item>\n      <title>${title}</title>\n      <link>${link}</link>\n      <guid>${link}</guid>${pubTag}\n      <description>${desc}</description>\n    </item>`
     );
   }
   rssLines.push("  </channel>\n</rss>");
@@ -402,9 +405,10 @@ async function main() {
     '  <author><name>MD. Shinha Sarder</name></author>',
   ];
   for (const p of posts.slice(0, 15)) {
-    const title = (p.title || "Article").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-    const desc = (p.excerpt || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-    const updated = (p.updated_at || p.published_at || new Date().toISOString());
+    const title = xmlEscape(p.title || "Article");
+    const desc = xmlEscape(stripHtml(p.seo_description || p.excerpt || p.content || p.title || "").slice(0, 320));
+    const updatedRaw = p.updated_at || p.published_at || p.published || p.created_at || new Date().toISOString();
+    const updated = !Number.isNaN(Date.parse(updatedRaw)) ? new Date(updatedRaw).toISOString() : new Date().toISOString();
     atomLines.push(
       `  <entry>\n    <title>${title}</title>\n    <link href="${xmlEscape(canonicalPostUrl(p))}" />\n    <id>${xmlEscape(canonicalPostUrl(p))}</id>\n    <updated>${updated}</updated>\n    <summary>${desc}</summary>\n  </entry>`
     );

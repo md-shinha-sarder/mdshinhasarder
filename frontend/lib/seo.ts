@@ -1,12 +1,13 @@
 import type { BlogPost } from "@/hooks/usePosts";
 import { postPath } from "@/lib/postUrl";
+import { resolveMediaUrl } from "@/lib/mediaUrl";
 
 export const SITE = {
   name: "MD. Shinha Sarder",
   url: "https://mdshinhasarder.com",
   twitter: "@mdshinhasarder",
   description:
-    "MD. Shinha Sarder is known as the Founder & CEO of IT Tech BD and Biostar TV World who born on 5 November , 2004. He also known as an Entrepreneur, Musical Artist, Author, Researcher, YouTuber and Content Creator. He regularly upload Content in YouTube, Facebook and other social media. He is a regular student at Computer Science and Engineering (CSE) program in the Northern University of Businesses and Technology, Khulna. He was a former student of Khulna Zilla School. His father (MD. Lutfor Rahaman) is a lawyer. His mother (Samima Sultana) is a private sector employee. He born into a Muslim family in Shirgati village, Aichgati UnionParishad, Khulna.",
+    "MD. Shinha Sarder is known as the Founder & CEO of IT Tech BD and Biostar TV World who born on 5 November , 2004. He also known as an Entrepreneur, Musical Artist, Author, Researcher, YouTuber and Content Creator. Regular student at CSE in Northern University of Businesses and Technology, Khulna.",
 };
 
 const stripHtml = (s: string) =>
@@ -47,18 +48,31 @@ export const autoTitle = (title: string): string => {
   return `${title}${suffix}`;
 };
 
-export const buildSeo = (post: BlogPost) => {
-  const canonical = `${SITE.url}${postPath(post)}`;
+const toAbsoluteSeoImage = (raw?: string): string => {
+  const resolved = resolveMediaUrl(raw);
+  if (!resolved) return `${SITE.url}/profile.webp`;
+  if (/^https?:\/\//i.test(resolved)) return resolved;
+  return `${SITE.url}${resolved.startsWith("/") ? resolved : `/${resolved}`}`;
+};
+
+export const buildSeo = (post: BlogPost, isPage = false) => {
+  const cleanPageSlug = String(post.slug || "").replace(/\.html?$/i, "");
+  const canonical = isPage
+    ? `${SITE.url}/p/${encodeURIComponent(cleanPageSlug)}.html`
+    : `${SITE.url}${postPath(post)}`;
   const metaTitle = post.seo_title?.trim() || autoTitle(post.title);
   const metaDescription = post.seo_description?.trim() || autoDescription(post);
+  const firstInlineImg = post.content?.match(/<img\b[^>]*?src=["']([^"']+)["']/i)?.[1] || "";
+  const ogImage = toAbsoluteSeoImage(post.image || firstInlineImg);
   return {
     canonical,
     metaTitle,
     metaDescription,
-    ogImage: post.image || `${SITE.url}/profile.webp`,
+    ogImage,
     ogTitle: post.title.slice(0, 110),
     ogDescription: metaDescription,
     twitterTitle: post.title.slice(0, 70),
     twitterDescription: metaDescription,
   };
 };
+

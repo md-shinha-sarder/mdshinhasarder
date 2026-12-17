@@ -1,6 +1,7 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
+import { cloudflareWorkerDevPlugin } from "./backend/vite-worker-dev";
 
 // https://vitejs.dev/config/
 export default defineConfig(() => ({
@@ -11,7 +12,7 @@ export default defineConfig(() => ({
       overlay: false,
     },
   },
-  plugins: [react()],
+  plugins: [react(), cloudflareWorkerDevPlugin()],
   resolve: {
     alias: [
       { find: "@/integrations/supabase", replacement: path.resolve(__dirname, "./database/supabase") },

@@ -63,10 +63,65 @@ export const PublicationsPage = () => {
           name="description"
           content="Academic papers, journal articles, and research citations authored by MD. Shinha Sarder."
         />
-        <meta property="og:title" content="Publications - MD. Shinha Sarder" />
-        <meta property="og:image" content="https://mdshinhasarder.com/profile.webp" />
+        <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
         <link rel="canonical" href="https://mdshinhasarder.com/publications" />
+        <meta property="og:title" content="Publications - MD. Shinha Sarder" />
+        <meta
+          property="og:description"
+          content="Academic papers, journal articles, and research citations authored by MD. Shinha Sarder."
+        />
+        <meta property="og:type" content="website" />
         <meta property="og:url" content="https://mdshinhasarder.com/publications" />
+        <meta property="og:image" content="https://mdshinhasarder.com/profile.webp" />
+        <meta property="og:image:alt" content="Research Publications by MD. Shinha Sarder" />
+        <meta property="og:site_name" content="MD. Shinha Sarder" />
+        <meta property="og:locale" content="en_US" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:site" content="@mdshinhasarder" />
+        <meta name="twitter:creator" content="@mdshinhasarder" />
+        <meta name="twitter:title" content="Publications - MD. Shinha Sarder" />
+        <meta
+          name="twitter:description"
+          content="Academic papers, journal articles, and research citations authored by MD. Shinha Sarder."
+        />
+        <meta name="twitter:image" content="https://mdshinhasarder.com/profile.webp" />
+        <script type="application/ld+json">
+          {JSON.stringify({
+            "@context": "https://schema.org",
+            "@graph": [
+              {
+                "@type": "CollectionPage",
+                "@id": "https://mdshinhasarder.com/publications#webpage",
+                url: "https://mdshinhasarder.com/publications",
+                name: "Publications - MD. Shinha Sarder",
+                description: "Academic papers, journal articles, and research citations authored by MD. Shinha Sarder.",
+                mainEntity: {
+                  "@type": "ItemList",
+                  numberOfItems: publications.length,
+                  itemListElement: publications.slice(0, 20).map((p, idx) => ({
+                    "@type": "ListItem",
+                    position: idx + 1,
+                    item: {
+                      "@type": "ScholarlyArticle",
+                      headline: p.title,
+                      datePublished: String(p.year),
+                      publisher: { "@type": "Organization", name: p.publisher },
+                      url: p.scholarUrl || "https://mdshinhasarder.com/publications",
+                      author: { "@type": "Person", name: p.authors || "MD. Shinha Sarder" },
+                    },
+                  })),
+                },
+              },
+              {
+                "@type": "BreadcrumbList",
+                itemListElement: [
+                  { "@type": "ListItem", position: 1, name: "Home", item: "https://mdshinhasarder.com/" },
+                  { "@type": "ListItem", position: 2, name: "Publications", item: "https://mdshinhasarder.com/publications" },
+                ],
+              },
+            ],
+          })}
+        </script>
       </Helmet>
 
       <SiteBackground />

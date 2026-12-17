@@ -1,5 +1,198 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<?xml-stylesheet type="text/xsl" href="/sitemap.xsl"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">
+  <url>
+    <loc>https://mdshinhasarder.com/songs</loc>
+    <video:video>
+      <video:thumbnail_loc>https://i.ytimg.com/vi/dQMyeL9CDks/hqdefault.jpg</video:thumbnail_loc>
+      <video:title>No Stars Heard Our Pain — MD. Shinha Sarder</video:title>
+      <video:description>Official music video: No Stars Heard Our Pain (Orchestral / Ambient) by MD. Shinha Sarder.</video:description>
+      <video:player_loc>https://www.youtube.com/embed/dQMyeL9CDks</video:player_loc>
+      <video:publication_date>2025-08-01T00:00:00.000Z</video:publication_date>
+      <video:family_friendly>yes</video:family_friendly>
+      <video:uploader info="https://mdshinhasarder.com/biography">MD. Shinha Sarder</video:uploader>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://mdshinhasarder.com/songs</loc>
+    <video:video>
+      <video:thumbnail_loc>https://i.ytimg.com/vi/torYsa30kik/hqdefault.jpg</video:thumbnail_loc>
+      <video:title>Fading Love in Quiet Shadows — MD. Shinha Sarder</video:title>
+      <video:description>Official music video: Fading Love in Quiet Shadows (Ambient / Classical) by MD. Shinha Sarder.</video:description>
+      <video:player_loc>https://www.youtube.com/embed/torYsa30kik</video:player_loc>
+      <video:publication_date>2025-08-01T00:00:00.000Z</video:publication_date>
+      <video:family_friendly>yes</video:family_friendly>
+      <video:uploader info="https://mdshinhasarder.com/biography">MD. Shinha Sarder</video:uploader>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://mdshinhasarder.com/songs</loc>
+    <video:video>
+      <video:thumbnail_loc>https://i.ytimg.com/vi/c8P76CI9ZJY/hqdefault.jpg</video:thumbnail_loc>
+      <video:title>Lost Between Love and Pride — MD. Shinha Sarder</video:title>
+      <video:description>Official music video: Lost Between Love and Pride (Cinematic Pop) by MD. Shinha Sarder.</video:description>
+      <video:player_loc>https://www.youtube.com/embed/c8P76CI9ZJY</video:player_loc>
+      <video:publication_date>2025-08-01T00:00:00.000Z</video:publication_date>
+      <video:family_friendly>yes</video:family_friendly>
+      <video:uploader info="https://mdshinhasarder.com/biography">MD. Shinha Sarder</video:uploader>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://mdshinhasarder.com/songs</loc>
+    <video:video>
+      <video:thumbnail_loc>https://i.ytimg.com/vi/gbtwQC2c71c/hqdefault.jpg</video:thumbnail_loc>
+      <video:title>Love Whispered but You Left — MD. Shinha Sarder</video:title>
+      <video:description>Official music video: Love Whispered but You Left (Neo-Classical) by MD. Shinha Sarder.</video:description>
+      <video:player_loc>https://www.youtube.com/embed/gbtwQC2c71c</video:player_loc>
+      <video:publication_date>2025-08-01T00:00:00.000Z</video:publication_date>
+      <video:family_friendly>yes</video:family_friendly>
+      <video:uploader info="https://mdshinhasarder.com/biography">MD. Shinha Sarder</video:uploader>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://mdshinhasarder.com/songs</loc>
+    <video:video>
+      <video:thumbnail_loc>https://i.ytimg.com/vi/AZmbRgxwW98/hqdefault.jpg</video:thumbnail_loc>
+      <video:title>Pagol Mon Kra — MD. Shinha Sarder</video:title>
+      <video:description>Official music video: Pagol Mon Kra (Folk Fusion) by MD. Shinha Sarder.</video:description>
+      <video:player_loc>https://www.youtube.com/embed/AZmbRgxwW98</video:player_loc>
+      <video:publication_date>2025-08-05T00:00:00.000Z</video:publication_date>
+      <video:family_friendly>yes</video:family_friendly>
+      <video:uploader info="https://mdshinhasarder.com/biography">MD. Shinha Sarder</video:uploader>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://mdshinhasarder.com/songs</loc>
+    <video:video>
+      <video:thumbnail_loc>https://i.ytimg.com/vi/7wUxCorK2CI/hqdefault.jpg</video:thumbnail_loc>
+      <video:title>I Wait Where You Forgot — MD. Shinha Sarder</video:title>
+      <video:description>Official music video: I Wait Where You Forgot (Ambient Ballad) by MD. Shinha Sarder.</video:description>
+      <video:player_loc>https://www.youtube.com/embed/7wUxCorK2CI</video:player_loc>
+      <video:publication_date>2025-08-01T00:00:00.000Z</video:publication_date>
+      <video:family_friendly>yes</video:family_friendly>
+      <video:uploader info="https://mdshinhasarder.com/biography">MD. Shinha Sarder</video:uploader>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://mdshinhasarder.com/songs</loc>
+    <video:video>
+      <video:thumbnail_loc>https://i.ytimg.com/vi/l3VHNH9RP6w/hqdefault.jpg</video:thumbnail_loc>
+      <video:title>We Spoke Through Broken Hearts — MD. Shinha Sarder</video:title>
+      <video:description>Official music video: We Spoke Through Broken Hearts (Acoustic Pop) by MD. Shinha Sarder.</video:description>
+      <video:player_loc>https://www.youtube.com/embed/l3VHNH9RP6w</video:player_loc>
+      <video:publication_date>2025-08-01T00:00:00.000Z</video:publication_date>
+      <video:family_friendly>yes</video:family_friendly>
+      <video:uploader info="https://mdshinhasarder.com/biography">MD. Shinha Sarder</video:uploader>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://mdshinhasarder.com/songs</loc>
+    <video:video>
+      <video:thumbnail_loc>https://i.ytimg.com/vi/t7pERNb1o9E/hqdefault.jpg</video:thumbnail_loc>
+      <video:title>Our Memories Hurt in Silence — MD. Shinha Sarder</video:title>
+      <video:description>Official music video: Our Memories Hurt in Silence (Modern Classical) by MD. Shinha Sarder.</video:description>
+      <video:player_loc>https://www.youtube.com/embed/t7pERNb1o9E</video:player_loc>
+      <video:publication_date>2025-08-01T00:00:00.000Z</video:publication_date>
+      <video:family_friendly>yes</video:family_friendly>
+      <video:uploader info="https://mdshinhasarder.com/biography">MD. Shinha Sarder</video:uploader>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://mdshinhasarder.com/songs</loc>
+    <video:video>
+      <video:thumbnail_loc>https://i.ytimg.com/vi/xtz2YxkLBZE/hqdefault.jpg</video:thumbnail_loc>
+      <video:title>Only Silence Answered My Love — MD. Shinha Sarder</video:title>
+      <video:description>Official music video: Only Silence Answered My Love (Lo-Fi Instrumental) by MD. Shinha Sarder.</video:description>
+      <video:player_loc>https://www.youtube.com/embed/xtz2YxkLBZE</video:player_loc>
+      <video:publication_date>2025-08-01T00:00:00.000Z</video:publication_date>
+      <video:family_friendly>yes</video:family_friendly>
+      <video:uploader info="https://mdshinhasarder.com/biography">MD. Shinha Sarder</video:uploader>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://mdshinhasarder.com/songs</loc>
+    <video:video>
+      <video:thumbnail_loc>https://i.ytimg.com/vi/LwiUZExjuDE/hqdefault.jpg</video:thumbnail_loc>
+      <video:title>Love Cries Behind Closed Eyes — MD. Shinha Sarder</video:title>
+      <video:description>Official music video: Love Cries Behind Closed Eyes (Ambient Piano) by MD. Shinha Sarder.</video:description>
+      <video:player_loc>https://www.youtube.com/embed/LwiUZExjuDE</video:player_loc>
+      <video:publication_date>2025-08-01T00:00:00.000Z</video:publication_date>
+      <video:family_friendly>yes</video:family_friendly>
+      <video:uploader info="https://mdshinhasarder.com/biography">MD. Shinha Sarder</video:uploader>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://mdshinhasarder.com/songs</loc>
+    <video:video>
+      <video:thumbnail_loc>https://i.ytimg.com/vi/DIlnDQ0qSqg/hqdefault.jpg</video:thumbnail_loc>
+      <video:title>Your Silence Broke My Heart — MD. Shinha Sarder</video:title>
+      <video:description>Official music video: Your Silence Broke My Heart (Acoustic / Cello) by MD. Shinha Sarder.</video:description>
+      <video:player_loc>https://www.youtube.com/embed/DIlnDQ0qSqg</video:player_loc>
+      <video:publication_date>2025-08-01T00:00:00.000Z</video:publication_date>
+      <video:family_friendly>yes</video:family_friendly>
+      <video:uploader info="https://mdshinhasarder.com/biography">MD. Shinha Sarder</video:uploader>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://mdshinhasarder.com/songs</loc>
+    <video:video>
+      <video:thumbnail_loc>https://i.ytimg.com/vi/URXjye9UIHk/hqdefault.jpg</video:thumbnail_loc>
+      <video:title>Ami Chini Go Chini Tomare (I Recognize You) — MD. Shinha Sarder</video:title>
+      <video:description>Official performance video: Ami Chini Go Chini Tomare (Bangla Folk Song) by MD. Shinha Sarder.</video:description>
+      <video:player_loc>https://www.youtube.com/embed/URXjye9UIHk</video:player_loc>
+      <video:publication_date>2025-08-01T00:00:00.000Z</video:publication_date>
+      <video:family_friendly>yes</video:family_friendly>
+      <video:uploader info="https://mdshinhasarder.com/biography">MD. Shinha Sarder</video:uploader>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://mdshinhasarder.com/songs</loc>
+    <video:video>
+      <video:thumbnail_loc>https://i.ytimg.com/vi/J8YT9F4GUGc/hqdefault.jpg</video:thumbnail_loc>
+      <video:title>Murobbi Murobbi (JKS Club Concert) — MD. Shinha Sarder</video:title>
+      <video:description>Live concert performance by MD. Shinha Sarder at Shirgati, Khulna.</video:description>
+      <video:player_loc>https://www.youtube.com/embed/J8YT9F4GUGc</video:player_loc>
+      <video:publication_date>2025-08-01T00:00:00.000Z</video:publication_date>
+      <video:family_friendly>yes</video:family_friendly>
+      <video:uploader info="https://mdshinhasarder.com/biography">MD. Shinha Sarder</video:uploader>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://mdshinhasarder.com/songs</loc>
+    <video:video>
+      <video:thumbnail_loc>https://i.ytimg.com/vi/ogzm5SsMc18/hqdefault.jpg</video:thumbnail_loc>
+      <video:title>Praneer Shahor Khulna (Beloved Khulna City) — MD. Shinha Sarder</video:title>
+      <video:description>Tribute poem and melodic composition honoring Khulna by MD. Shinha Sarder.</video:description>
+      <video:player_loc>https://www.youtube.com/embed/ogzm5SsMc18</video:player_loc>
+      <video:publication_date>2025-08-01T00:00:00.000Z</video:publication_date>
+      <video:family_friendly>yes</video:family_friendly>
+      <video:uploader info="https://mdshinhasarder.com/biography">MD. Shinha Sarder</video:uploader>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://mdshinhasarder.com/songs</loc>
+    <video:video>
+      <video:thumbnail_loc>https://i.ytimg.com/vi/v9utoeDkhqM/hqdefault.jpg</video:thumbnail_loc>
+      <video:title>Amader Praner Bangladesh (Aguner Moton) — MD. Shinha Sarder</video:title>
+      <video:description>Acoustic vocal composition by MD. Shinha Sarder.</video:description>
+      <video:player_loc>https://www.youtube.com/embed/v9utoeDkhqM</video:player_loc>
+      <video:publication_date>2025-08-01T00:00:00.000Z</video:publication_date>
+      <video:family_friendly>yes</video:family_friendly>
+      <video:uploader info="https://mdshinhasarder.com/biography">MD. Shinha Sarder</video:uploader>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://mdshinhasarder.com/songs</loc>
+    <video:video>
+      <video:thumbnail_loc>https://i.ytimg.com/vi/vgaKWl4QSuI/hqdefault.jpg</video:thumbnail_loc>
+      <video:title>Ramadan Mubarak &amp; Fajr Azan (Dawn Melody) — MD. Shinha Sarder</video:title>
+      <video:description>Spiritual ambient dawn composition by MD. Shinha Sarder.</video:description>
+      <video:player_loc>https://www.youtube.com/embed/vgaKWl4QSuI</video:player_loc>
+      <video:publication_date>2025-08-01T00:00:00.000Z</video:publication_date>
+      <video:family_friendly>yes</video:family_friendly>
+      <video:uploader info="https://mdshinhasarder.com/biography">MD. Shinha Sarder</video:uploader>
+    </video:video>
+  </url>
   <url>
     <loc>https://mdshinhasarder.com/2026/05/python-easily-through-youtube-shorts-by-md-shinha-sarder</loc>
     <video:video>
@@ -7,6 +200,9 @@
       <video:title>Python Easily Through YouTube Shorts by MD. Shinha Sarder</video:title>
       <video:description>In today’s fast-moving digital world, learning programming has become one of the most important skills for students, freelancers, developers, entrepreneurs, and tech lovers. Among all programming l</video:description>
       <video:player_loc>https://www.youtube.com/embed/-HOF8TtEh7s</video:player_loc>
+      <video:publication_date>2026-05-10T10:21:34.878Z</video:publication_date>
+      <video:family_friendly>yes</video:family_friendly>
+      <video:uploader info="https://mdshinhasarder.com/biography">MD. Shinha Sarder</video:uploader>
     </video:video>
   </url>
   <url>
@@ -16,6 +212,9 @@
       <video:title>Create Wi-Fi Track Using Python Code By MD. Shinha Sarder</video:title>
       <video:description>Instructions Create and Edit Python code in VS Code Create Py File and File Name : Wi-Fi Track.py Copy File Path open Terminal and select New Terminal text that python file pa</video:description>
       <video:player_loc>https://www.youtube.com/embed/U6hAx4yMW5A</video:player_loc>
+      <video:publication_date>2026-04-04T11:03:00.008Z</video:publication_date>
+      <video:family_friendly>yes</video:family_friendly>
+      <video:uploader info="https://mdshinhasarder.com/biography">MD. Shinha Sarder</video:uploader>
     </video:video>
   </url>
   <url>
@@ -25,6 +224,9 @@
       <video:title>Pagol Mon Kra</video:title>
       <video:description>Provided to YouTube by Routenote Pagol Mon Kra · MD. Shinha Sarder · MD. Shinha Sarder Pagol Mon Kra ℗ MD. Shinha Sarder Released on: 2025-08-05 Auto-generat</video:description>
       <video:player_loc>https://www.youtube.com/embed/x57cx5uJVZ0</video:player_loc>
+      <video:publication_date>2025-09-05T10:56:00.003Z</video:publication_date>
+      <video:family_friendly>yes</video:family_friendly>
+      <video:uploader info="https://mdshinhasarder.com/biography">MD. Shinha Sarder</video:uploader>
     </video:video>
   </url>
   <url>
@@ -34,6 +236,9 @@
       <video:title>Album - Fading Love in Quiet Shadows</video:title>
       <video:description>Album - Fading Love in Quiet Shadows</video:description>
       <video:player_loc>https://www.youtube.com/embed/Nz4kbeos_T0</video:player_loc>
+      <video:publication_date>2025-08-09T14:49:00.002Z</video:publication_date>
+      <video:family_friendly>yes</video:family_friendly>
+      <video:uploader info="https://mdshinhasarder.com/biography">MD. Shinha Sarder</video:uploader>
     </video:video>
   </url>
   <url>
@@ -43,6 +248,9 @@
       <video:title>Album - Lost Between Love and Pride</video:title>
       <video:description>Album - Lost Between Love and Pride</video:description>
       <video:player_loc>https://www.youtube.com/embed/4mAZdoa89iw</video:player_loc>
+      <video:publication_date>2025-08-09T14:48:00.006Z</video:publication_date>
+      <video:family_friendly>yes</video:family_friendly>
+      <video:uploader info="https://mdshinhasarder.com/biography">MD. Shinha Sarder</video:uploader>
     </video:video>
   </url>
   <url>
@@ -52,6 +260,9 @@
       <video:title>Album - Love Whispered but You Left</video:title>
       <video:description>Album - Love Whispered but You Left</video:description>
       <video:player_loc>https://www.youtube.com/embed/pguf6I2zZgg</video:player_loc>
+      <video:publication_date>2025-08-09T14:48:00.002Z</video:publication_date>
+      <video:family_friendly>yes</video:family_friendly>
+      <video:uploader info="https://mdshinhasarder.com/biography">MD. Shinha Sarder</video:uploader>
     </video:video>
   </url>
   <url>
@@ -61,6 +272,9 @@
       <video:title>Album - Our Memories Hurt in Silence</video:title>
       <video:description>Album - Our Memories Hurt in Silence</video:description>
       <video:player_loc>https://www.youtube.com/embed/t7pERNb1o9E</video:player_loc>
+      <video:publication_date>2025-08-09T14:47:00.002Z</video:publication_date>
+      <video:family_friendly>yes</video:family_friendly>
+      <video:uploader info="https://mdshinhasarder.com/biography">MD. Shinha Sarder</video:uploader>
     </video:video>
   </url>
   <url>
@@ -70,6 +284,9 @@
       <video:title>Album - We Spoke Through Broken Hearts</video:title>
       <video:description>Album - We Spoke Through Broken Hearts</video:description>
       <video:player_loc>https://www.youtube.com/embed/l3VHNH9RP6w</video:player_loc>
+      <video:publication_date>2025-08-09T14:46:00.003Z</video:publication_date>
+      <video:family_friendly>yes</video:family_friendly>
+      <video:uploader info="https://mdshinhasarder.com/biography">MD. Shinha Sarder</video:uploader>
     </video:video>
   </url>
   <url>
@@ -79,6 +296,9 @@
       <video:title>Album - No Stars Heard Our Pain</video:title>
       <video:description>Album - No Stars Heard Our Pain</video:description>
       <video:player_loc>https://www.youtube.com/embed/vTes73z5eHA</video:player_loc>
+      <video:publication_date>2025-08-09T14:46:00.000Z</video:publication_date>
+      <video:family_friendly>yes</video:family_friendly>
+      <video:uploader info="https://mdshinhasarder.com/biography">MD. Shinha Sarder</video:uploader>
     </video:video>
   </url>
   <url>
@@ -88,6 +308,9 @@
       <video:title>Album - I Wait Where You Forgot</video:title>
       <video:description>Album - I Wait Where You Forgot</video:description>
       <video:player_loc>https://www.youtube.com/embed/Orovi7p0m_w</video:player_loc>
+      <video:publication_date>2025-08-09T14:45:00.002Z</video:publication_date>
+      <video:family_friendly>yes</video:family_friendly>
+      <video:uploader info="https://mdshinhasarder.com/biography">MD. Shinha Sarder</video:uploader>
     </video:video>
   </url>
   <url>
@@ -97,6 +320,9 @@
       <video:title>Only Silence Answered My Love</video:title>
       <video:description>Only Silence Answered My Love</video:description>
       <video:player_loc>https://www.youtube.com/embed/xtz2YxkLBZE</video:player_loc>
+      <video:publication_date>2025-08-04T07:56:00.005Z</video:publication_date>
+      <video:family_friendly>yes</video:family_friendly>
+      <video:uploader info="https://mdshinhasarder.com/biography">MD. Shinha Sarder</video:uploader>
     </video:video>
   </url>
   <url>
@@ -106,6 +332,9 @@
       <video:title>Love Cries Behind Closed Eyes</video:title>
       <video:description>Love Cries Behind Closed Eyes</video:description>
       <video:player_loc>https://www.youtube.com/embed/LwiUZExjuDE</video:player_loc>
+      <video:publication_date>2025-08-04T07:56:00.004Z</video:publication_date>
+      <video:family_friendly>yes</video:family_friendly>
+      <video:uploader info="https://mdshinhasarder.com/biography">MD. Shinha Sarder</video:uploader>
     </video:video>
   </url>
   <url>
@@ -115,6 +344,9 @@
       <video:title>Album - Your Silence Broke My Heart</video:title>
       <video:description>Album - Your Silence Broke My Heart</video:description>
       <video:player_loc>https://www.youtube.com/embed/DIlnDQ0qSqg</video:player_loc>
+      <video:publication_date>2025-08-03T16:32:00.001Z</video:publication_date>
+      <video:family_friendly>yes</video:family_friendly>
+      <video:uploader info="https://mdshinhasarder.com/biography">MD. Shinha Sarder</video:uploader>
     </video:video>
   </url>
   <url>
@@ -124,6 +356,81 @@
       <video:title>The Loverd City of Khulna - Bangla Poem By MD. Shinha Sarder</video:title>
       <video:description>প্রাণের শহর খুলনা — লিখেছেন: MD. Shinha Sarder খুলনা আমার প্রাণের শহর, স্বপ্নে আঁকা সোনার বলয়, নদীর কূলে বাঁকে বাঁকে স্মৃতির রঙে রাঙানো রয়। রূপসা নদী কূল ছুঁয়ে যায়, হৃদয় ভরে স্নিগ্ধ হাওয়া, বিকেল</video:description>
       <video:player_loc>https://www.youtube.com/embed/ogzm5SsMc18</video:player_loc>
+      <video:publication_date>2025-06-15T12:48:00.004Z</video:publication_date>
+      <video:family_friendly>yes</video:family_friendly>
+      <video:uploader info="https://mdshinhasarder.com/biography">MD. Shinha Sarder</video:uploader>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://mdshinhasarder.com/songs</loc>
+    <video:video>
+      <video:thumbnail_loc>https://i.ytimg.com/vi/vTes73z5eHA/hqdefault.jpg</video:thumbnail_loc>
+      <video:title>Songs</video:title>
+      <video:description>/* Scoped CSS for Blogger Post - Does not affect Body Background */ .ultra-music-container { max-width: 900px; margin: 0 auto; font-family: &apos;Segoe UI&apos;, Roboto,</video:description>
+      <video:player_loc>https://www.youtube.com/embed/vTes73z5eHA</video:player_loc>
+      <video:publication_date>2025-08-02T14:23:00.002Z</video:publication_date>
+      <video:family_friendly>yes</video:family_friendly>
+      <video:uploader info="https://mdshinhasarder.com/biography">MD. Shinha Sarder</video:uploader>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://mdshinhasarder.com/songs</loc>
+    <video:video>
+      <video:thumbnail_loc>https://i.ytimg.com/vi/Nz4kbeos_T0/hqdefault.jpg</video:thumbnail_loc>
+      <video:title>Songs</video:title>
+      <video:description>/* Scoped CSS for Blogger Post - Does not affect Body Background */ .ultra-music-container { max-width: 900px; margin: 0 auto; font-family: &apos;Segoe UI&apos;, Roboto,</video:description>
+      <video:player_loc>https://www.youtube.com/embed/Nz4kbeos_T0</video:player_loc>
+      <video:publication_date>2025-08-02T14:23:00.002Z</video:publication_date>
+      <video:family_friendly>yes</video:family_friendly>
+      <video:uploader info="https://mdshinhasarder.com/biography">MD. Shinha Sarder</video:uploader>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://mdshinhasarder.com/songs</loc>
+    <video:video>
+      <video:thumbnail_loc>https://i.ytimg.com/vi/4mAZdoa89iw/hqdefault.jpg</video:thumbnail_loc>
+      <video:title>Songs</video:title>
+      <video:description>/* Scoped CSS for Blogger Post - Does not affect Body Background */ .ultra-music-container { max-width: 900px; margin: 0 auto; font-family: &apos;Segoe UI&apos;, Roboto,</video:description>
+      <video:player_loc>https://www.youtube.com/embed/4mAZdoa89iw</video:player_loc>
+      <video:publication_date>2025-08-02T14:23:00.002Z</video:publication_date>
+      <video:family_friendly>yes</video:family_friendly>
+      <video:uploader info="https://mdshinhasarder.com/biography">MD. Shinha Sarder</video:uploader>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://mdshinhasarder.com/songs</loc>
+    <video:video>
+      <video:thumbnail_loc>https://i.ytimg.com/vi/pguf6I2zZgg/hqdefault.jpg</video:thumbnail_loc>
+      <video:title>Songs</video:title>
+      <video:description>/* Scoped CSS for Blogger Post - Does not affect Body Background */ .ultra-music-container { max-width: 900px; margin: 0 auto; font-family: &apos;Segoe UI&apos;, Roboto,</video:description>
+      <video:player_loc>https://www.youtube.com/embed/pguf6I2zZgg</video:player_loc>
+      <video:publication_date>2025-08-02T14:23:00.002Z</video:publication_date>
+      <video:family_friendly>yes</video:family_friendly>
+      <video:uploader info="https://mdshinhasarder.com/biography">MD. Shinha Sarder</video:uploader>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://mdshinhasarder.com/songs</loc>
+    <video:video>
+      <video:thumbnail_loc>https://i.ytimg.com/vi/Orovi7p0m_w/hqdefault.jpg</video:thumbnail_loc>
+      <video:title>Songs</video:title>
+      <video:description>/* Scoped CSS for Blogger Post - Does not affect Body Background */ .ultra-music-container { max-width: 900px; margin: 0 auto; font-family: &apos;Segoe UI&apos;, Roboto,</video:description>
+      <video:player_loc>https://www.youtube.com/embed/Orovi7p0m_w</video:player_loc>
+      <video:publication_date>2025-08-02T14:23:00.002Z</video:publication_date>
+      <video:family_friendly>yes</video:family_friendly>
+      <video:uploader info="https://mdshinhasarder.com/biography">MD. Shinha Sarder</video:uploader>
+    </video:video>
+  </url>
+  <url>
+    <loc>https://mdshinhasarder.com/songs</loc>
+    <video:video>
+      <video:thumbnail_loc>https://i.ytimg.com/vi/x57cx5uJVZ0/hqdefault.jpg</video:thumbnail_loc>
+      <video:title>Songs</video:title>
+      <video:description>/* Scoped CSS for Blogger Post - Does not affect Body Background */ .ultra-music-container { max-width: 900px; margin: 0 auto; font-family: &apos;Segoe UI&apos;, Roboto,</video:description>
+      <video:player_loc>https://www.youtube.com/embed/x57cx5uJVZ0</video:player_loc>
+      <video:publication_date>2025-08-02T14:23:00.002Z</video:publication_date>
+      <video:family_friendly>yes</video:family_friendly>
+      <video:uploader info="https://mdshinhasarder.com/biography">MD. Shinha Sarder</video:uploader>
     </video:video>
   </url>
 </urlset>

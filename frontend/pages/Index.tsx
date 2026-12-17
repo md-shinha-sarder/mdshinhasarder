@@ -19,6 +19,7 @@ const Index = () => {
           name="description"
           content="MD. Shinha Sarder is the Founder &amp; CEO of IT Tech BD and Biostar TV World, born on 5 November 2004. Engineer, developer, entrepreneur, musical artist, author, researcher, YouTuber and content creator."
         />
+        <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
         <link rel="canonical" href="https://mdshinhasarder.com/" />
         <meta property="og:title" content="MD. Shinha Sarder" />
         <meta
@@ -30,7 +31,10 @@ const Index = () => {
         <meta property="og:image" content="https://mdshinhasarder.com/profile.webp" />
         <meta property="og:image:alt" content="MD. Shinha Sarder Official Portrait" />
         <meta property="og:site_name" content="MD. Shinha Sarder" />
+        <meta property="og:locale" content="en_US" />
         <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:site" content="@mdshinhasarder" />
+        <meta name="twitter:creator" content="@mdshinhasarder" />
         <meta name="twitter:title" content="MD. Shinha Sarder" />
         <meta
           name="twitter:description"

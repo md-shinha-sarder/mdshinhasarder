@@ -114,7 +114,7 @@ describe("Cloudflare Worker routes", () => {
     expect(xml).toContain("https://mdshinhasarder.com/images/fresh-photo.jpg");
     expect(xml).toContain("https://cdn.example.com/page-photo.png");
     expect(xml).toContain("https://mdshinhasarder.com/images/page-gallery-photo.webp");
-    expect(xml).toContain("https://mdshinhasarder.com/images/uploaded-photo.webp");
+    expect(xml).not.toContain("https://mdshinhasarder.com/images/uploaded-photo.webp");
     expect(xml).toContain("Fresh &amp; useful photo");
 
     const refreshResponse = await worker.fetch(
@@ -124,7 +124,7 @@ describe("Cloudflare Worker routes", () => {
     const refreshResult = await refreshResponse.json();
     expect(refreshResult).toMatchObject({
       success: true,
-      stats: { totalImages: 5, totalUrls: 3, addedImages: 5 },
+      stats: { totalImages: 8, totalUrls: 3, addedImages: 8 },
     });
   });
 
@@ -271,4 +271,117 @@ describe("Cloudflare Worker routes", () => {
       }],
     });
   });
+
+  it("injects live OpenGraph, canonical, and JSON-LD SEO metadata for newly published posts", async () => {
+    const baseHtml = [
+      "<!doctype html><html><head>",
+      "<title>MD. Shinha Sarder</title>",
+      '<meta name="description" content="Default description" />',
+      '<meta name="robots" content="index, follow" />',
+      '<link rel="canonical" href="https://mdshinhasarder.com/" />',
+      '<meta property="og:type" content="profile" />',
+      '<meta property="og:title" content="MD. Shinha Sarder" />',
+      '<meta property="og:description" content="Default" />',
+      '<meta property="og:url" content="https://mdshinhasarder.com/" />',
+      '<meta property="og:image" content="https://mdshinhasarder.com/profile.webp" />',
+      '<meta name="twitter:title" content="MD. Shinha Sarder" />',
+      '<meta name="twitter:description" content="Default" />',
+      '<meta name="twitter:image" content="https://mdshinhasarder.com/profile.webp" />',
+      '<meta name="twitter:image:alt" content="Default" />',
+      '<script type="application/ld+json">{"@type":"ProfilePage","name":"MD. Shinha Sarder"}</script>',
+      "</head><body><div id='root'></div></body></html>",
+    ].join("");
+
+    env.ASSETS.fetch
+      .mockResolvedValueOnce(new Response("Not found", { status: 404 }))
+      .mockResolvedValueOnce(new Response(baseHtml, { status: 200, headers: { "content-type": "text/html" } }));
+
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
+      const url = new URL(input instanceof Request ? input.url : String(input));
+      if (url.pathname.endsWith("/rest/v1/posts")) {
+        return Response.json([{
+          slug: "fresh-seo-post",
+          title: "Fresh SEO Post",
+          excerpt: "Fast edge SSR SEO metadata for Cloudflare Pages",
+          cover_url: "/images/fresh-cover.webp",
+          published_at: "2026-12-17T00:00:00Z",
+          updated_at: "2026-12-17T01:00:00Z",
+        }]);
+      }
+      throw new Error(`Unexpected request: ${url}`);
+    }));
+
+    const response = await worker.fetch(new Request("https://mdshinhasarder.com/2026/12/fresh-seo-post"), env);
+    const html = await response.text();
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("x-robots-tag")).toContain("index, follow");
+    expect(html).toContain("<title>Fresh SEO Post - MD. Shinha Sarder</title>");
+    expect(html).toContain('<link rel="canonical" href="https://mdshinhasarder.com/2026/12/fresh-seo-post" />');
+    expect(html).toContain('<meta property="og:type" content="article" />');
+    expect(html).toContain("https://mdshinhasarder.com/images/fresh-cover.webp");
+    expect(html).toContain('"@type":"BlogPosting"');
+    expect(html).not.toContain('"@type":"ProfilePage"');
+  });
+
+  it("serves live sitemap-index.xml with open crawl headers", async () => {
+    const response = await worker.fetch(new Request("https://mdshinhasarder.com/sitemap-index.xml"), env);
+    const xml = await response.text();
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toContain("application/xml");
+    expect(response.headers.get("x-robots-tag")).toContain("index, follow");
+    expect(xml).toContain("https://mdshinhasarder.com/sitemap.xml");
+    expect(xml).toContain("https://mdshinhasarder.com/image-sitemap.xml");
+    expect(xml).toContain("https://mdshinhasarder.com/video-sitemap.xml");
+  });
+
+  it("injects SSR SEO metadata for legacy .html blog post routes", async () => {
+    const baseHtml = [
+      "<!doctype html><html><head>",
+      "<title>MD. Shinha Sarder</title>",
+      '<meta name="description" content="Default" />',
+      '<meta name="robots" content="index, follow" />',
+      '<link rel="canonical" href="https://mdshinhasarder.com/" />',
+      '<meta property="og:type" content="profile" />',
+      '<meta property="og:title" content="MD. Shinha Sarder" />',
+      '<meta property="og:description" content="Default" />',
+      '<meta property="og:url" content="https://mdshinhasarder.com/" />',
+      '<meta property="og:image" content="https://mdshinhasarder.com/profile.webp" />',
+      '<meta name="twitter:title" content="MD. Shinha Sarder" />',
+      '<meta name="twitter:description" content="Default" />',
+      '<meta name="twitter:image" content="https://mdshinhasarder.com/profile.webp" />',
+      '<meta name="twitter:image:alt" content="Default" />',
+      "</head><body><div id='root'></div></body></html>",
+    ].join("");
+
+    env.ASSETS.fetch
+      .mockResolvedValueOnce(new Response("Not found", { status: 404 }))
+      .mockResolvedValueOnce(new Response(baseHtml, { status: 200, headers: { "content-type": "text/html" } }));
+
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
+      const url = new URL(input instanceof Request ? input.url : String(input));
+      if (url.pathname.endsWith("/rest/v1/posts")) {
+        expect(url.searchParams.get("slug")).toBe("eq.legacy-html-post");
+        return Response.json([{
+          slug: "legacy-html-post",
+          title: "Legacy HTML Post",
+          content: '<p>Post body <img src="/images/inline-photo.webp" alt="Inline photo" /></p>',
+          published_at: "2025-08-10T00:00:00Z",
+        }]);
+      }
+      throw new Error(`Unexpected request: ${url}`);
+    }));
+
+    const response = await worker.fetch(new Request("https://mdshinhasarder.com/2025/08/legacy-html-post.html"), env);
+    const html = await response.text();
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("x-robots-tag")).toContain("index, follow");
+    expect(response.headers.get("link")).toContain('rel="sitemap"');
+    expect(html).toContain("<title>Legacy HTML Post - MD. Shinha Sarder</title>");
+    expect(html).toContain("https://mdshinhasarder.com/images/inline-photo.webp");
+    expect(html).toContain('"@type":"BlogPosting"');
+  });
 });
+

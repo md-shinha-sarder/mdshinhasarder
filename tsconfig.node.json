@@ -18,5 +18,5 @@
     "noUnusedParameters": false,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["vite.config.ts", "worker/**/*.ts"]
+  "include": ["vite.config.ts", "worker/**/*.ts", "backend/vite-worker-dev.ts"]
 }

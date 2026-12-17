@@ -122,8 +122,8 @@ const PostDetailContent = () => {
   const loading = postsLoading && pagesLoading;
 
   // Multi-tier slug finder: active hook posts/pages -> admin synced posts -> cached posts & pages
-  const post = useMemo(() => {
-    if (!targetSlug) return null;
+  const matchedEntry = useMemo(() => {
+    if (!targetSlug) return { entry: null, isPage: false };
 
     // 1. Search hook posts and pages
     const matchInList = (list: any[]) =>
@@ -140,19 +140,29 @@ const PostDetailContent = () => {
         return false;
       });
 
-    const found = matchInList(posts) || matchInList(pages);
-    if (found) return found;
+    const foundPost = matchInList(posts);
+    if (foundPost) return { entry: foundPost, isPage: false };
+    const foundPage = matchInList(pages);
+    if (foundPage) return { entry: foundPage, isPage: true };
 
     // 2. Search stored admin posts
     const adminPosts = getStoredAdminPosts();
     const adminFound = matchInList(adminPosts);
-    if (adminFound) return adminFound;
+    if (adminFound) return { entry: adminFound, isPage: false };
 
     // 3. Search cached all posts & cached pages
     const cachedPosts = getCachedAllPosts();
+    const cachedPostFound = matchInList(cachedPosts);
+    if (cachedPostFound) return { entry: cachedPostFound, isPage: false };
     const cachedPages = getCachedAllPages();
-    return matchInList(cachedPosts) || matchInList(cachedPages) || null;
+    const cachedPageFound = matchInList(cachedPages);
+    if (cachedPageFound) return { entry: cachedPageFound, isPage: true };
+
+    return { entry: null, isPage: false };
   }, [posts, pages, targetSlug]);
+
+  const post = matchedEntry.entry;
+  const isCustomPage = matchedEntry.isPage;
 
   const slug = targetSlug;
   const url = typeof window !== "undefined" ? window.location.href : "";
@@ -207,7 +217,7 @@ const PostDetailContent = () => {
     }
   };
 
-  const seo = post ? buildSeo(post) : null;
+  const seo = post ? buildSeo(post, isCustomPage) : null;
   const cleanDesc = seo?.metaDescription || "";
   const canonical = seo?.canonical || url;
 
@@ -240,6 +250,8 @@ const PostDetailContent = () => {
           <title>404 — Post Not Found | MD. Shinha Sarder</title>
           <meta name="description" content="Oops! This post is lost in space. Return home or explore MD. Shinha Sarder portfolio." />
           <meta name="robots" content="noindex, follow" />
+          <meta name="googlebot" content="noindex, follow" />
+          <meta name="bingbot" content="noindex, follow" />
         </Helmet>
 
         <SiteBackground />
@@ -357,14 +369,18 @@ const PostDetailContent = () => {
         <Navbar />
         {post && seo && (
           <Helmet>
-            <title>{`${post.title} - MD. Shinha Sarder`}</title>
+            <title>{seo.metaTitle}</title>
             <meta name="description" content={cleanDesc} />
+            <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
+            <meta name="googlebot" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
+            <meta name="bingbot" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
             <link rel="canonical" href={canonical} />
-            <meta property="og:title" content={`${post.title} - MD. Shinha Sarder`} />
+            <meta property="og:title" content={seo.metaTitle} />
             <meta property="og:description" content={cleanDesc} />
-            <meta property="og:type" content="article" />
+            <meta property="og:type" content={isCustomPage ? "website" : "article"} />
             <meta property="og:url" content={canonical} />
             {seo.ogImage && <meta property="og:image" content={seo.ogImage} />}
+            {seo.ogImage && <meta property="og:image:secure_url" content={seo.ogImage} />}
             <meta property="og:image:alt" content={post.title} />
             <meta property="og:locale" content="en_US" />
             <meta property="og:site_name" content="MD. Shinha Sarder" />
@@ -375,19 +391,33 @@ const PostDetailContent = () => {
             <meta name="twitter:description" content={cleanDesc} />
             {seo.ogImage && <meta name="twitter:image" content={seo.ogImage} />}
             <meta name="twitter:image:alt" content={post.title} />
-            {post.published && <meta property="article:published_time" content={post.published} />}
-            {post.updated && <meta property="article:modified_time" content={post.updated} />}
-            <meta property="article:author" content="MD. Shinha Sarder" />
-            {postTags.map((t) => (
+            {!isCustomPage && post.published && <meta property="article:published_time" content={post.published} />}
+            {!isCustomPage && post.updated && <meta property="article:modified_time" content={post.updated} />}
+            {!isCustomPage && <meta property="article:author" content="MD. Shinha Sarder" />}
+            {!isCustomPage && postTags.map((t) => (
               <meta key={t} property="article:tag" content={t} />
             ))}
             <script type="application/ld+json">
-              {JSON.stringify({
-                "@context": "https://schema.org",
-                "@type": "BlogPosting",
-                mainEntityOfPage: { "@type": "WebPage", "@id": canonical },
-                headline: (post.title || "").slice(0, 110),
-                description: cleanDesc,
+              {JSON.stringify(
+                isCustomPage
+                  ? {
+                      "@context": "https://schema.org",
+                      "@type": "WebPage",
+                      name: seo.metaTitle,
+                      description: cleanDesc,
+                      url: canonical,
+                      primaryImageOfPage: seo.ogImage
+                        ? { "@type": "ImageObject", url: seo.ogImage, contentUrl: seo.ogImage }
+                        : undefined,
+                      author: { "@type": "Person", name: "MD. Shinha Sarder", url: "https://mdshinhasarder.com/biography" },
+                      isAccessibleForFree: true,
+                    }
+                  : {
+                      "@context": "https://schema.org",
+                      "@type": "BlogPosting",
+                      mainEntityOfPage: { "@type": "WebPage", "@id": canonical },
+                      headline: (post.title || "").slice(0, 110),
+                      description: cleanDesc,
                 image: allImages.length
                   ? allImages.map((u) => ({ "@type": "ImageObject", url: u, width: 1200, height: 800, caption: post.title }))
                   : undefined,

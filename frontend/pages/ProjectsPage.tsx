@@ -213,9 +213,64 @@ const ProjectsPage = () => {
           name="description"
           content="Enterprises, software systems, web applications, and innovations engineered by MD. Shinha Sarder."
         />
-        <meta property="og:title" content="Projects - MD. Shinha Sarder" />
+        <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
         <link rel="canonical" href="https://mdshinhasarder.com/projects" />
+        <meta property="og:title" content="Projects - MD. Shinha Sarder" />
+        <meta
+          property="og:description"
+          content="Enterprises, software systems, web applications, and innovations engineered by MD. Shinha Sarder."
+        />
+        <meta property="og:type" content="website" />
         <meta property="og:url" content="https://mdshinhasarder.com/projects" />
+        <meta property="og:image" content="https://mdshinhasarder.com/profile.webp" />
+        <meta property="og:image:alt" content="Software & Engineering Projects by MD. Shinha Sarder" />
+        <meta property="og:site_name" content="MD. Shinha Sarder" />
+        <meta property="og:locale" content="en_US" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:site" content="@mdshinhasarder" />
+        <meta name="twitter:creator" content="@mdshinhasarder" />
+        <meta name="twitter:title" content="Projects - MD. Shinha Sarder" />
+        <meta
+          name="twitter:description"
+          content="Enterprises, software systems, web applications, and innovations engineered by MD. Shinha Sarder."
+        />
+        <meta name="twitter:image" content="https://mdshinhasarder.com/profile.webp" />
+        <script type="application/ld+json">
+          {JSON.stringify({
+            "@context": "https://schema.org",
+            "@graph": [
+              {
+                "@type": "CollectionPage",
+                "@id": "https://mdshinhasarder.com/projects#webpage",
+                url: "https://mdshinhasarder.com/projects",
+                name: "Projects - MD. Shinha Sarder",
+                description: "Enterprises, software systems, web applications, and innovations engineered by MD. Shinha Sarder.",
+                mainEntity: {
+                  "@type": "ItemList",
+                  numberOfItems: allProjects.length,
+                  itemListElement: allProjects.map((proj, idx) => ({
+                    "@type": "ListItem",
+                    position: idx + 1,
+                    item: {
+                      "@type": "CreativeWork",
+                      name: proj.title,
+                      description: proj.desc,
+                      url: proj.liveUrl || proj.githubUrl || "https://mdshinhasarder.com/projects",
+                      creator: { "@type": "Person", name: "MD. Shinha Sarder" },
+                    },
+                  })),
+                },
+              },
+              {
+                "@type": "BreadcrumbList",
+                itemListElement: [
+                  { "@type": "ListItem", position: 1, name: "Home", item: "https://mdshinhasarder.com/" },
+                  { "@type": "ListItem", position: 2, name: "Projects", item: "https://mdshinhasarder.com/projects" },
+                ],
+              },
+            ],
+          })}
+        </script>
       </Helmet>
 
       <Navbar />

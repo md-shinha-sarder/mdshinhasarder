@@ -181,6 +181,7 @@ async function load(type: "posts" | "pages", force = false): Promise<BlogPost[]>
                 slug: item.slug,
                 url: "",
                 image: item.cover_url ?? null,
+                images: Array.isArray(item.images) ? item.images : [],
                 excerpt: item.excerpt || item.seo_description || item.title,
                 content: item.content || "",
                 published: item.published_at || item.created_at,

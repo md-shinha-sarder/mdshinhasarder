@@ -52,9 +52,67 @@ export default function BooksPage() {
           name="description"
           content="Author catalog and published books by MD. Shinha Sarder available on Google Books and Chaptra."
         />
-        <meta property="og:title" content="Books - MD. Shinha Sarder" />
+        <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
         <link rel="canonical" href="https://mdshinhasarder.com/books" />
+        <meta property="og:title" content="Books - MD. Shinha Sarder" />
+        <meta
+          property="og:description"
+          content="Author catalog and published books by MD. Shinha Sarder available on Google Books and Chaptra."
+        />
+        <meta property="og:type" content="website" />
         <meta property="og:url" content="https://mdshinhasarder.com/books" />
+        <meta property="og:image" content="https://mdshinhasarder.com/profile.webp" />
+        <meta property="og:image:alt" content="Books by MD. Shinha Sarder" />
+        <meta property="og:site_name" content="MD. Shinha Sarder" />
+        <meta property="og:locale" content="en_US" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:site" content="@mdshinhasarder" />
+        <meta name="twitter:creator" content="@mdshinhasarder" />
+        <meta name="twitter:title" content="Books - MD. Shinha Sarder" />
+        <meta
+          name="twitter:description"
+          content="Author catalog and published books by MD. Shinha Sarder available on Google Books and Chaptra."
+        />
+        <meta name="twitter:image" content="https://mdshinhasarder.com/profile.webp" />
+        <script type="application/ld+json">
+          {JSON.stringify({
+            "@context": "https://schema.org",
+            "@graph": [
+              {
+                "@type": "CollectionPage",
+                "@id": "https://mdshinhasarder.com/books#webpage",
+                url: "https://mdshinhasarder.com/books",
+                name: "Books - MD. Shinha Sarder",
+                description: "Author catalog and published books by MD. Shinha Sarder available on Google Books and Chaptra.",
+                author: { "@type": "Person", name: "MD. Shinha Sarder", url: "https://mdshinhasarder.com/" },
+                mainEntity: {
+                  "@type": "ItemList",
+                  numberOfItems: books.length,
+                  itemListElement: books.slice(0, 20).map((b, idx) => ({
+                    "@type": "ListItem",
+                    position: idx + 1,
+                    item: {
+                      "@type": "Book",
+                      name: b.title,
+                      description: b.description,
+                      datePublished: b.publishedDate,
+                      genre: b.category,
+                      url: b.chaptraUrl || "https://mdshinhasarder.com/books",
+                      author: { "@type": "Person", name: "MD. Shinha Sarder" },
+                    },
+                  })),
+                },
+              },
+              {
+                "@type": "BreadcrumbList",
+                itemListElement: [
+                  { "@type": "ListItem", position: 1, name: "Home", item: "https://mdshinhasarder.com/" },
+                  { "@type": "ListItem", position: 2, name: "Books", item: "https://mdshinhasarder.com/books" },
+                ],
+              },
+            ],
+          })}
+        </script>
       </Helmet>
 
       <SiteBackground />

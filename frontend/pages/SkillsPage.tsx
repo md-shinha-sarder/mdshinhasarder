@@ -148,9 +148,59 @@ const SkillsPage = () => {
           name="description"
           content="Technical skills, programming proficiencies, and software architecture of MD. Shinha Sarder."
         />
-        <meta property="og:title" content="Skills - MD. Shinha Sarder" />
+        <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
         <link rel="canonical" href="https://mdshinhasarder.com/skills" />
+        <meta property="og:title" content="Skills - MD. Shinha Sarder" />
+        <meta
+          property="og:description"
+          content="Technical skills, programming proficiencies, and software architecture of MD. Shinha Sarder."
+        />
+        <meta property="og:type" content="website" />
         <meta property="og:url" content="https://mdshinhasarder.com/skills" />
+        <meta property="og:image" content="https://mdshinhasarder.com/profile.webp" />
+        <meta property="og:image:alt" content="Technical Skills of MD. Shinha Sarder" />
+        <meta property="og:site_name" content="MD. Shinha Sarder" />
+        <meta property="og:locale" content="en_US" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:site" content="@mdshinhasarder" />
+        <meta name="twitter:creator" content="@mdshinhasarder" />
+        <meta name="twitter:title" content="Skills - MD. Shinha Sarder" />
+        <meta
+          name="twitter:description"
+          content="Technical skills, programming proficiencies, and software architecture of MD. Shinha Sarder."
+        />
+        <meta name="twitter:image" content="https://mdshinhasarder.com/profile.webp" />
+        <script type="application/ld+json">
+          {JSON.stringify({
+            "@context": "https://schema.org",
+            "@graph": [
+              {
+                "@type": "WebPage",
+                "@id": "https://mdshinhasarder.com/skills#webpage",
+                url: "https://mdshinhasarder.com/skills",
+                name: "Skills - MD. Shinha Sarder",
+                description: "Technical skills, programming proficiencies, and software architecture of MD. Shinha Sarder.",
+                mainEntity: {
+                  "@type": "ItemList",
+                  numberOfItems: allSkills.length,
+                  itemListElement: allSkills.map((s, idx) => ({
+                    "@type": "ListItem",
+                    position: idx + 1,
+                    name: `${s.name} (${s.level})`,
+                    description: s.desc,
+                  })),
+                },
+              },
+              {
+                "@type": "BreadcrumbList",
+                itemListElement: [
+                  { "@type": "ListItem", position: 1, name: "Home", item: "https://mdshinhasarder.com/" },
+                  { "@type": "ListItem", position: 2, name: "Skills", item: "https://mdshinhasarder.com/skills" },
+                ],
+              },
+            ],
+          })}
+        </script>
       </Helmet>
 
       <Navbar />

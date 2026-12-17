@@ -69,17 +69,42 @@ const AllPostsContent = () => {
             name="description"
             content="Read articles, technology insights, creative writing, and research updates published by MD. Shinha Sarder."
           />
+          <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
           <link rel="canonical" href="https://mdshinhasarder.com/posts" />
           <meta property="og:title" content="Blog - MD. Shinha Sarder" />
           <meta property="og:description" content="Read articles, technology insights, creative writing, and research updates published by MD. Shinha Sarder." />
           <meta property="og:type" content="website" />
           <meta property="og:url" content="https://mdshinhasarder.com/posts" />
           <meta property="og:image" content="https://mdshinhasarder.com/profile.webp" />
+          <meta property="og:image:alt" content="MD. Shinha Sarder Blog & Articles" />
+          <meta property="og:locale" content="en_US" />
           <meta property="og:site_name" content="MD. Shinha Sarder" />
           <meta name="twitter:card" content="summary_large_image" />
+          <meta name="twitter:site" content="@mdshinhasarder" />
+          <meta name="twitter:creator" content="@mdshinhasarder" />
           <meta name="twitter:title" content="Blog - MD. Shinha Sarder" />
           <meta name="twitter:description" content="Read articles, technology insights, creative writing, and research updates published by MD. Shinha Sarder." />
           <meta name="twitter:image" content="https://mdshinhasarder.com/profile.webp" />
+          <script type="application/ld+json">
+            {JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "CollectionPage",
+              name: "Blog - MD. Shinha Sarder",
+              url: "https://mdshinhasarder.com/posts",
+              description: "Articles, technology insights, creative writing, and research updates by MD. Shinha Sarder.",
+              author: { "@type": "Person", name: "MD. Shinha Sarder", url: "https://mdshinhasarder.com/biography" },
+            })}
+          </script>
+          <script type="application/ld+json">
+            {JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "BreadcrumbList",
+              itemListElement: [
+                { "@type": "ListItem", position: 1, name: "Home", item: "https://mdshinhasarder.com/" },
+                { "@type": "ListItem", position: 2, name: "Blog", item: "https://mdshinhasarder.com/posts" },
+              ],
+            })}
+          </script>
         </Helmet>
         <Navbar />
         <section className="pt-24 pb-16">

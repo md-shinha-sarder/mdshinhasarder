@@ -8,7 +8,6 @@ import {
   TrendingUp,
   Tag,
   Search,
-  Sparkles,
   Share2,
   Mail,
   Send,
@@ -81,9 +80,6 @@ export const MainPostsGrid = () => {
       .slice(0, 8);
   }, [posts]);
 
-  // Featured lead post for Codify hero banner
-  const featuredPost = posts[0] || null;
-
   // Filtered posts based on category and search query
   const filteredPosts = useMemo(() => {
     let result = posts;
@@ -136,85 +132,7 @@ export const MainPostsGrid = () => {
 
   return (
     <div className="w-full my-8 font-['Poppins','Karla',sans-serif]">
-      {/* 1. CODIFY TEMPLATE FEATURED POST HERO BANNER */}
-      {featuredPost && (
-        <section className="mb-10 group relative rounded-2xl overflow-hidden border border-[#e2e8f0] bg-gradient-to-br from-[#0a4275] via-[#1e3a8a] to-[#0f172a] shadow-md">
-          <Link to={postPath(featuredPost)} className="block relative w-full h-[280px] sm:h-[380px] md:h-[440px] overflow-hidden">
-            {resolveMediaUrl(featuredPost.image) && (
-              <img
-                src={resolveMediaUrl(featuredPost.image)}
-                alt={featuredPost.title}
-                {...({ fetchpriority: "high" } as any)}
-                decoding="async"
-                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 brightness-[0.85]"
-                onError={(e) => handleUploadedImageError(e.currentTarget, featuredPost.image)}
-              />
-            )}
-            {/* Codify Gradient Mask */}
-            <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-black/10" />
-
-            {/* Floating Top Badge */}
-            <div className="absolute top-4 left-4 sm:top-6 sm:left-6 flex items-center gap-2 z-10">
-              <span className="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-[#d93025] text-white shadow-md flex items-center gap-1.5">
-                <Sparkles size={12} />
-                <span>Featured</span>
-              </span>
-              {(featuredPost.tags || []).slice(0, 2).map((tag) => (
-                <span
-                  key={tag}
-                  className="px-3 py-1 rounded-full text-xs font-semibold bg-white/20 backdrop-blur-md text-white border border-white/30"
-                >
-                  {tag}
-                </span>
-              ))}
-            </div>
-
-            {/* Bottom Content Overlay */}
-            <div className="absolute bottom-0 left-0 right-0 p-5 sm:p-8 text-white z-10 max-w-4xl">
-              <div className="flex items-center gap-3 text-xs sm:text-sm text-slate-300 mb-2.5 font-medium flex-wrap">
-                <div className="flex items-center gap-2">
-                  <img
-                    src="/profile.webp"
-                    alt="MD. Shinha Sarder"
-                    className="w-6 h-6 rounded-full border border-white/50 object-cover"
-                  />
-                  <span>MD. Shinha Sarder</span>
-                </div>
-                <span>•</span>
-                <span className="flex items-center gap-1">
-                  <Calendar size={13} className="text-[#38bdf8]" />
-                  <span>{fmt(featuredPost.published)}</span>
-                </span>
-                <span>•</span>
-                <span className="flex items-center gap-1">
-                  <Clock size={13} className="text-[#38bdf8]" />
-                  <span>{estimateReadTime(featuredPost.content)}</span>
-                </span>
-                <span className="hidden sm:inline">•</span>
-                <span className="hidden sm:flex items-center gap-1">
-                  <Eye size={13} className="text-[#38bdf8]" />
-                  <span>{getViewsCount(featuredPost, 0)} views</span>
-                </span>
-              </div>
-
-              <h2 className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-extrabold text-white leading-tight mb-2.5 group-hover:text-[#60a5fa] transition-colors drop-shadow-sm">
-                {featuredPost.title}
-              </h2>
-
-              <p className="text-xs sm:text-sm text-slate-200 line-clamp-2 max-w-3xl leading-relaxed mb-4 hidden sm:block">
-                {featuredPost.excerpt || "Read full in-depth article, insights, and media publications by MD. Shinha Sarder."}
-              </p>
-
-              <div className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-full shadow-md transition-colors">
-                <span>Continue Reading</span>
-                <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
-              </div>
-            </div>
-          </Link>
-        </section>
-      )}
-
-      {/* 2. TWO-COLUMN CODIFY BLOGGER MAGAZINE LAYOUT (#main-wrapper + #sidebar-wrapper) */}
+      {/* TWO-COLUMN CODIFY BLOGGER MAGAZINE LAYOUT (#main-wrapper + #sidebar-wrapper) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* MAIN ARTICLES COLUMN (lg:col-span-8) */}
         <div className="lg:col-span-8 space-y-6">

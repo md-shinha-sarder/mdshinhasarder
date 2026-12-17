@@ -11,6 +11,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import https from "node:https";
 import { fileURLToPath } from "node:url";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -20,7 +21,38 @@ const SITE_URL = (
   process.env.SITE_URL ||
   "https://mdshinhasarder.com"
 ).replace(/\/+$/, "");
+const SUPABASE_URL = (
+  process.env.VITE_SUPABASE_URL ||
+  process.env.SUPABASE_URL ||
+  "https://hpnndbmyibbgrlskskyt.supabase.co"
+).replace(/\/+$/, "");
+const SUPABASE_KEY =
+  process.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
+  process.env.SUPABASE_PUBLISHABLE_KEY ||
+  "sb_publishable_1Cio41beIHbD61Vj7AnQMA_6kSM5pI7";
 const GEO_LOCATION = "Khulna, Bangladesh";
+
+function fetchJson(url, headers = {}) {
+  return new Promise((resolve) => {
+    try {
+      const req = https.get(url, { headers, timeout: 8000 }, (res) => {
+        let raw = "";
+        res.on("data", (chunk) => { raw += chunk; });
+        res.on("end", () => {
+          try {
+            resolve(res.statusCode === 200 ? JSON.parse(raw) : null);
+          } catch {
+            resolve(null);
+          }
+        });
+      });
+      req.on("error", () => resolve(null));
+      req.on("timeout", () => { req.destroy(); resolve(null); });
+    } catch {
+      resolve(null);
+    }
+  });
+}
 function canonicalPostUrl(post) {
   const dateFromUrl = post.url?.match(/\/(\d{4})\/(\d{2})\//);
   const dateFromPublished = String(post.published || post.published_at || "").match(/^(\d{4})-(\d{2})/);
@@ -558,103 +590,168 @@ const CORE_ROUTES = [
 ];
 
 /**
- * Crawl posts & pages from local sync JSON (resolving all remote URLs to /images/<fileName> when synced)
+ * Crawl posts from live Supabase DB + local sync JSON (resolving all remote URLs to /images/<fileName> when synced)
  */
-function crawlPosts(resolver) {
+async function crawlPosts(resolver) {
   const postItems = [];
-  const syncFile = path.join(ROOT_DIR, "public", "posts-sync.json");
-
-  if (!fs.existsSync(syncFile)) {
-    console.warn("[Image Sitemap Service] posts-sync.json not found, skipping posts crawl");
-    return postItems;
-  }
+  const mergedBySlug = new Map();
 
   try {
-    const raw = fs.readFileSync(syncFile, "utf-8");
-    const posts = JSON.parse(raw);
-    if (!Array.isArray(posts)) return postItems;
+    const livePosts = await fetchJson(
+      `${SUPABASE_URL}/rest/v1/posts?select=slug,title,excerpt,content,cover_url,published_at,created_at,updated_at&status=eq.published&order=published_at.desc&limit=1000`,
+      { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}`, Accept: "application/json" }
+    );
+    if (Array.isArray(livePosts)) {
+      for (const p of livePosts) {
+        if (p?.slug) mergedBySlug.set(String(p.slug).toLowerCase(), p);
+      }
+    }
+  } catch {
+    // fallback to local sync JSON
+  }
 
-    for (const post of posts) {
-      if (!post.slug || post.status === "draft" || post.status === "archived") continue;
-      const postUrl = canonicalPostUrl(post);
-      const postTitle = post.title || "MD. Shinha Sarder Article";
-      const postImages = [];
-      const seenImgs = new Set();
-
-      // Featured Cover Image (resolved to canonical /images/... when synced)
-      if (post.image && typeof post.image === "string" && post.image.trim()) {
-        const cover = cleanUrl(post.image, resolver);
-        if (cover && !seenImgs.has(cover)) {
-          seenImgs.add(cover);
-          postImages.push({
-            loc: cover,
-            title: `${postTitle} — Featured Image | MD. Shinha Sarder`,
-            caption: `${post.excerpt || postTitle}. Official article and publication by MD. Shinha Sarder.`,
-            geo_location: GEO_LOCATION,
-          });
+  const syncFile = path.join(ROOT_DIR, "public", "posts-sync.json");
+  if (fs.existsSync(syncFile)) {
+    try {
+      const raw = fs.readFileSync(syncFile, "utf-8");
+      const posts = JSON.parse(raw);
+      if (Array.isArray(posts)) {
+        for (const p of posts) {
+          if (!p?.slug || p.status === "draft" || p.status === "archived") continue;
+          const key = String(p.slug).toLowerCase();
+          if (!mergedBySlug.has(key)) mergedBySlug.set(key, p);
         }
       }
+    } catch (err) {
+      console.error("[Image Sitemap Service] Error reading posts-sync.json:", err.message);
+    }
+  }
 
-      // Embedded Images inside Content HTML
-      if (post.content && typeof post.content === "string") {
-        const imgRegex = /<img\b([^>]*?)src=["']([^"']+)["']([^>]*?)>/gi;
-        let match;
-        let imgIndex = 1;
-        while ((match = imgRegex.exec(post.content)) !== null) {
-          const rawSrc = match[2];
-          if (!rawSrc || rawSrc.startsWith("data:") || rawSrc.startsWith("blob:")) continue;
+  for (const post of mergedBySlug.values()) {
+    if (!post.slug || post.status === "draft" || post.status === "archived") continue;
+    const postUrl = canonicalPostUrl(post);
+    const postTitle = post.title || "MD. Shinha Sarder Article";
+    const postImages = [];
+    const seenImgs = new Set();
 
-          // Filter out tracking pixels / blank gifs
-          if (rawSrc.includes("blank.gif") || rawSrc.includes("pixel.gif") || rawSrc.includes("spacer.gif")) {
-            continue;
-          }
-
-          const fullImgUrl = cleanUrl(rawSrc, resolver);
-          if (!fullImgUrl || seenImgs.has(fullImgUrl)) continue;
-          seenImgs.add(fullImgUrl);
-
-          // Extract alt or title if present in tag attributes
-          const fullTag = match[0];
-          const altMatch = fullTag.match(/alt=["']([^"']*)["']/i);
-          const titleMatch = fullTag.match(/title=["']([^"']*)["']/i);
-          const explicitAlt = altMatch ? altMatch[1].trim() : "";
-          const explicitTitle = titleMatch ? titleMatch[1].trim() : "";
-
-          const imgTitle = explicitTitle || explicitAlt || `${postTitle} (Photo ${imgIndex}) — MD. Shinha Sarder`;
-          const imgCaption = explicitAlt || `Editorial photo published in "${postTitle}" by MD. Shinha Sarder.`;
-
-          postImages.push({
-            loc: fullImgUrl,
-            title: imgTitle,
-            caption: imgCaption,
-            geo_location: GEO_LOCATION,
-          });
-          imgIndex++;
-        }
-      }
-
-      if (postImages.length > 0) {
-        postItems.push({
-          loc: postUrl,
-          images: postImages,
-          lastmod: (post.updated || post.published || new Date().toISOString()).split("T")[0],
+    // Featured Cover Image (resolved to canonical /images/... when synced)
+    const rawCover = post.cover_url || post.image;
+    if (rawCover && typeof rawCover === "string" && rawCover.trim()) {
+      const cover = cleanUrl(rawCover, resolver);
+      if (cover && !seenImgs.has(cover)) {
+        seenImgs.add(cover);
+        postImages.push({
+          loc: cover,
+          title: `${postTitle} — Featured Image | MD. Shinha Sarder`,
+          caption: `${post.excerpt || postTitle}. Official article and publication by MD. Shinha Sarder.`,
+          geo_location: GEO_LOCATION,
         });
       }
     }
-  } catch (err) {
-    console.error("[Image Sitemap Service] Error reading posts-sync.json:", err.message);
+
+    // Embedded Images inside Content HTML
+    if (post.content && typeof post.content === "string") {
+      const imgRegex = /<img\b([^>]*?)src=["']([^"']+)["']([^>]*?)>/gi;
+      let match;
+      let imgIndex = 1;
+      while ((match = imgRegex.exec(post.content)) !== null) {
+        const rawSrc = match[2];
+        if (!rawSrc || rawSrc.startsWith("data:") || rawSrc.startsWith("blob:")) continue;
+
+        // Filter out tracking pixels / blank gifs
+        if (rawSrc.includes("blank.gif") || rawSrc.includes("pixel.gif") || rawSrc.includes("spacer.gif")) {
+          continue;
+        }
+
+        const fullImgUrl = cleanUrl(rawSrc, resolver);
+        if (!fullImgUrl || seenImgs.has(fullImgUrl)) continue;
+        seenImgs.add(fullImgUrl);
+
+        // Extract alt or title if present in tag attributes
+        const fullTag = match[0];
+        const altMatch = fullTag.match(/alt=["']([^"']*)["']/i);
+        const titleMatch = fullTag.match(/title=["']([^"']*)["']/i);
+        const explicitAlt = altMatch ? altMatch[1].trim() : "";
+        const explicitTitle = titleMatch ? titleMatch[1].trim() : "";
+
+        const imgTitle = explicitTitle || explicitAlt || `${postTitle} (Photo ${imgIndex}) — MD. Shinha Sarder`;
+        const imgCaption = explicitAlt || `Editorial photo published in "${postTitle}" by MD. Shinha Sarder.`;
+
+        postImages.push({
+          loc: fullImgUrl,
+          title: imgTitle,
+          caption: imgCaption,
+          geo_location: GEO_LOCATION,
+        });
+        imgIndex++;
+      }
+
+      const linkRegex = /<a\b[^>]*?href=["']([^"']+\.(?:avif|gif|jpe?g|png|svg|webp)(?:\?[^"']*)?)["'][^>]*>/gi;
+      let linkMatch;
+      while ((linkMatch = linkRegex.exec(post.content)) !== null) {
+        const rawHref = linkMatch[1];
+        if (!rawHref || rawHref.startsWith("data:") || rawHref.startsWith("blob:")) continue;
+        const fullHrefUrl = cleanUrl(rawHref, resolver);
+        if (!fullHrefUrl || seenImgs.has(fullHrefUrl)) continue;
+        seenImgs.add(fullHrefUrl);
+        postImages.push({
+          loc: fullHrefUrl,
+          title: `${postTitle} (Photo ${imgIndex}) — MD. Shinha Sarder`,
+          caption: `Editorial photo published in "${postTitle}" by MD. Shinha Sarder.`,
+          geo_location: GEO_LOCATION,
+        });
+        imgIndex++;
+      }
+    }
+
+    if (postImages.length > 0) {
+      postItems.push({
+        loc: postUrl,
+        images: postImages,
+        lastmod: (post.updated_at || post.updated || post.published_at || post.published || new Date().toISOString()).split("T")[0],
+      });
+    }
   }
 
   return postItems;
 }
 
 /**
- * Crawl pages from public/pages-sync.json
+ * Crawl pages from live Supabase DB + public/pages-sync.json
  */
-function crawlPages(resolver) {
+async function crawlPages(resolver) {
   const pageItems = [];
+  const mergedBySlug = new Map();
+
+  try {
+    const livePages = await fetchJson(
+      `${SUPABASE_URL}/rest/v1/pages?select=slug,title,content,cover_url,images,updated_at,created_at&status=eq.published&limit=200`,
+      { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}`, Accept: "application/json" }
+    );
+    if (Array.isArray(livePages)) {
+      for (const p of livePages) {
+        if (p?.slug) mergedBySlug.set(String(p.slug).toLowerCase(), p);
+      }
+    }
+  } catch {
+    // fallback to local sync JSON
+  }
+
   const syncFile = path.join(ROOT_DIR, "public", "pages-sync.json");
-  if (!fs.existsSync(syncFile)) return pageItems;
+  if (fs.existsSync(syncFile)) {
+    try {
+      const pages = JSON.parse(fs.readFileSync(syncFile, "utf-8"));
+      if (Array.isArray(pages)) {
+        for (const p of pages) {
+          if (!p?.slug || p.status === "draft") continue;
+          const key = String(p.slug).toLowerCase();
+          if (!mergedBySlug.has(key)) mergedBySlug.set(key, p);
+        }
+      }
+    } catch (err) {
+      console.warn("[Image Sitemap Service] Error reading pages-sync.json:", err.message);
+    }
+  }
 
   const pageRouteMap = {
     songs: "/songs",
@@ -667,50 +764,52 @@ function crawlPages(resolver) {
     home: "/",
   };
 
-  try {
-    const pages = JSON.parse(fs.readFileSync(syncFile, "utf-8"));
-    if (!Array.isArray(pages)) return pageItems;
+  for (const page of mergedBySlug.values()) {
+    if (!page?.slug || page.status === "draft") continue;
+    const slugKey = String(page.slug).toLowerCase().replace(/\.html?$/, "");
+    const route = pageRouteMap[slugKey] || `/p/${encodeURIComponent(slugKey)}.html`;
+    const pageUrl = `${SITE_URL}${route}`;
+    const pageTitle = page.title && page.title !== "Untitled Page" ? page.title : "MD. Shinha Sarder";
+    const pageImages = [];
+    const seenImgs = new Set();
 
-    for (const page of pages) {
-      if (!page?.slug || page.status === "draft") continue;
-      const slugKey = String(page.slug).toLowerCase().replace(/\.html?$/, "");
-      const route = pageRouteMap[slugKey] || `/p/${encodeURIComponent(slugKey)}.html`;
-      const pageUrl = `${SITE_URL}${route}`;
-      const pageTitle = page.title && page.title !== "Untitled Page" ? page.title : "MD. Shinha Sarder";
-      const pageImages = [];
-      const seenImgs = new Set();
-
-      const candidates = [];
-      if (page.image) candidates.push(page.image);
-      for (const m of (page.content || "").matchAll(/<img\b[^>]*?src=["']([^"']+)["'][^>]*>/gi)) {
-        if (m[1]) candidates.push(m[1]);
-      }
-      let idx = 1;
-      for (const rawSrc of candidates) {
-        if (!rawSrc || rawSrc.startsWith("data:") || rawSrc.startsWith("blob:")) continue;
-        if (rawSrc.includes("blank.gif") || rawSrc.includes("pixel.gif") || rawSrc.includes("spacer.gif")) continue;
-        const resolved = cleanUrl(rawSrc, resolver);
-        if (!resolved || seenImgs.has(resolved)) continue;
-        seenImgs.add(resolved);
-        pageImages.push({
-          loc: resolved,
-          title: `${pageTitle} (Photo ${idx}) — MD. Shinha Sarder`,
-          caption: `Official media featured on ${pageTitle} by MD. Shinha Sarder.`,
-          geo_location: GEO_LOCATION,
-        });
-        idx++;
-      }
-
-      if (pageImages.length > 0) {
-        pageItems.push({
-          loc: pageUrl,
-          images: pageImages,
-          lastmod: (page.updated || page.published || new Date().toISOString()).split("T")[0],
-        });
+    const candidates = [];
+    const coverImg = page.cover_url || page.image;
+    if (coverImg) candidates.push(coverImg);
+    if (Array.isArray(page.images)) {
+      for (const img of page.images) {
+        if (img) candidates.push(img);
       }
     }
-  } catch (err) {
-    console.warn("[Image Sitemap Service] Error reading pages-sync.json:", err.message);
+    for (const m of (page.content || "").matchAll(/<img\b[^>]*?src=["']([^"']+)["'][^>]*>/gi)) {
+      if (m[1]) candidates.push(m[1]);
+    }
+    for (const m of (page.content || "").matchAll(/<a\b[^>]*?href=["']([^"']+\.(?:avif|gif|jpe?g|png|svg|webp)(?:\?[^"']*)?)["'][^>]*>/gi)) {
+      if (m[1]) candidates.push(m[1]);
+    }
+    let idx = 1;
+    for (const rawSrc of candidates) {
+      if (!rawSrc || rawSrc.startsWith("data:") || rawSrc.startsWith("blob:")) continue;
+      if (rawSrc.includes("blank.gif") || rawSrc.includes("pixel.gif") || rawSrc.includes("spacer.gif")) continue;
+      const resolved = cleanUrl(rawSrc, resolver);
+      if (!resolved || seenImgs.has(resolved)) continue;
+      seenImgs.add(resolved);
+      pageImages.push({
+        loc: resolved,
+        title: `${pageTitle} (Photo ${idx}) — MD. Shinha Sarder`,
+        caption: `Official media featured on ${pageTitle} by MD. Shinha Sarder.`,
+        geo_location: GEO_LOCATION,
+      });
+      idx++;
+    }
+
+    if (pageImages.length > 0) {
+      pageItems.push({
+        loc: pageUrl,
+        images: pageImages,
+        lastmod: (page.updated_at || page.updated || page.published_at || page.published || new Date().toISOString()).split("T")[0],
+      });
+    }
   }
 
   return pageItems;
@@ -831,16 +930,15 @@ export async function generateImageSitemap(options = {}) {
     });
   };
 
-  // 1. Index locally hosted images on a page that presents them.
+  // 1. Index locally hosted images on their canonical landing page (excluding /gallery so /gallery only indexes post & page photos).
   const localAssets = crawlLocalAssets();
   for (const asset of localAssets) {
-    addImageToUrl(`${SITE_URL}${asset.landingPath}`, asset);
     if (asset.landingPath !== "/gallery") {
-      addImageToUrl(`${SITE_URL}/gallery`, asset);
+      addImageToUrl(`${SITE_URL}${asset.landingPath}`, asset);
     }
   }
 
-  // 2. Index book covers only when the generated image is actually present.
+  // 2. Index book covers on /books only when the generated image is actually present.
   const imageDir = path.join(ROOT_DIR, "public", "images");
   if (!fs.existsSync(imageDir)) fs.mkdirSync(imageDir, { recursive: true });
   const dirFiles = fs.readdirSync(imageDir);
@@ -856,11 +954,10 @@ export async function generateImageSitemap(options = {}) {
       geo_location: GEO_LOCATION,
     };
     addImageToUrl(`${SITE_URL}/books`, bookImg);
-    addImageToUrl(`${SITE_URL}/gallery`, bookImg);
     bookImageCount += 1;
   }
 
-  // 3. Index local song artwork only when it is present in the generated image folder.
+  // 3. Index local song artwork on /songs only when it is present in the generated image folder.
   let songImageCount = 0;
   for (const song of SONG_CATALOG) {
     const slug = song.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)+/g, "").slice(0, 60);
@@ -879,12 +976,11 @@ export async function generateImageSitemap(options = {}) {
       geo_location: GEO_LOCATION,
     };
     addImageToUrl(`${SITE_URL}/songs`, songImg);
-    addImageToUrl(`${SITE_URL}/gallery`, songImg);
     songImageCount += 1;
   }
 
-  // 4. Crawl & Index All Pages Images
-  const pageItems = crawlPages(resolver);
+  // 4. Crawl & Index All Pages Images (live Supabase + pages-sync.json) -> mapped to Page URL and /gallery
+  const pageItems = await crawlPages(resolver);
   for (const pg of pageItems) {
     ensureUrlEntry(pg.loc, pg.lastmod, "0.8", "weekly");
     for (const img of pg.images) {
@@ -893,8 +989,8 @@ export async function generateImageSitemap(options = {}) {
     }
   }
 
-  // 5. Crawl & Index All Post Covers + In-Content Embedded Images
-  const postItems = crawlPosts(resolver);
+  // 5. Crawl & Index All Post Covers + In-Content Embedded Images (live Supabase + posts-sync.json) -> mapped to Post URL and /gallery
+  const postItems = await crawlPosts(resolver);
   for (const post of postItems) {
     ensureUrlEntry(post.loc, post.lastmod, "0.8", "weekly");
     for (const img of post.images) {

@@ -16,6 +16,7 @@ export interface SyncedPost {
   url: string;
   image: string | null;
   cover_url?: string | null;
+  images?: string[];
   excerpt: string;
   content: string;
   published: string;
@@ -107,12 +108,22 @@ export function normalizePost(raw: any, defaultSource: "admin" | "supabase" | "b
   const content = rawContent ? rewriteHtmlImagesToFolderPath(rawContent, false) : "";
   const id = String(raw.id || slug);
 
+  const rawImages = Array.isArray(raw.images)
+    ? raw.images
+        .map((u: unknown) => {
+          const s = String(u || "").trim();
+          return s ? toFullResolutionImageUrl(resolveMediaUrl(s)) : "";
+        })
+        .filter(Boolean)
+    : [];
+
   return {
     id,
     title,
     slug,
     url: String(raw.url || ""),
     image: image ? String(image) : null,
+    images: rawImages,
     excerpt,
     content,
     published,

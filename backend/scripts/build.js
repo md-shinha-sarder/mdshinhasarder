@@ -7,6 +7,7 @@
 import { execSync } from "node:child_process";
 import path from "node:path";
 import fs from "node:fs";
+import https from "node:https";
 
 process.env.NODE_ENV = "production";
 
@@ -22,6 +23,30 @@ function run(command, desc) {
 }
 
 const SITE_URL = (process.env.SITE_URL || "https://mdshinhasarder.com").replace(/\/+$/, "");
+const SUPABASE_URL = (process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || "https://hpnndbmyibbgrlskskyt.supabase.co").replace(/\/+$/, "");
+const SUPABASE_KEY = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_PUBLISHABLE_KEY || "sb_publishable_1Cio41beIHbD61Vj7AnQMA_6kSM5pI7";
+
+function fetchJson(url, headers = {}) {
+  return new Promise((resolve) => {
+    try {
+      const req = https.get(url, { headers, timeout: 8000 }, (res) => {
+        let raw = "";
+        res.on("data", (chunk) => { raw += chunk; });
+        res.on("end", () => {
+          try {
+            resolve(res.statusCode === 200 ? JSON.parse(raw) : null);
+          } catch {
+            resolve(null);
+          }
+        });
+      });
+      req.on("error", () => resolve(null));
+      req.on("timeout", () => { req.destroy(); resolve(null); });
+    } catch {
+      resolve(null);
+    }
+  });
+}
 
 function escapeHtml(value) {
   return String(value || "")
@@ -53,7 +78,7 @@ function postCanonical(post) {
     : `${SITE_URL}/post/${encodeURIComponent(post.slug)}`;
 }
 
-function withSeoMetadata(html, { title, description, canonical, image, imageAlt = title, type = "website", robots }) {
+function withSeoMetadata(html, { title, description, canonical, image, imageAlt = title, type = "website", robots = "index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" }) {
   const safeTitle = escapeHtml(title);
   const safeDescription = escapeHtml(description);
   const safeImage = escapeHtml(image);
@@ -75,7 +100,7 @@ function withSeoMetadata(html, { title, description, canonical, image, imageAlt 
   result = result.replace(/<meta\s+property=["']og:image(?::[^"']+)?["'][^>]*>\s*/gi, "");
   result = result.replace(
     /<meta\s+property=["']og:type["'][^>]*>/i,
-    `<meta property="og:type" content="${type}" />\n    <meta property="og:image" content="${safeImage}" />\n    <meta property="og:image:alt" content="${safeImageAlt}" />`
+    `<meta property="og:type" content="${type}" />\n    <meta property="og:locale" content="en_US" />\n    <meta property="og:image" content="${safeImage}" />\n    <meta property="og:image:secure_url" content="${safeImage}" />\n    <meta property="og:image:alt" content="${safeImageAlt}" />`
   );
   result = result.replace(/<meta\s+name=["']twitter:title["'][^>]*>/i, `<meta name="twitter:title" content="${safeTitle}" />`);
   result = result.replace(/<meta\s+name=["']twitter:description["'][^>]*>/i, `<meta name="twitter:description" content="${safeDescription}" />`);
@@ -83,6 +108,8 @@ function withSeoMetadata(html, { title, description, canonical, image, imageAlt 
   result = result.replace(/<meta\s+name=["']twitter:image:alt["'][^>]*>/i, `<meta name="twitter:image:alt" content="${safeImageAlt}" />`);
   if (robots) {
     result = result.replace(/<meta\s+name=["']robots["'][^>]*>/i, `<meta name="robots" content="${robots}" />`);
+    result = result.replace(/<meta\s+name=["']googlebot["'][^>]*>/i, `<meta name="googlebot" content="${robots}" />`);
+    result = result.replace(/<meta\s+name=["']bingbot["'][^>]*>/i, `<meta name="bingbot" content="${robots}" />`);
   }
   return result;
 }
@@ -146,14 +173,55 @@ try {
     fs.writeFileSync(path.join(publicDir, "404.html"), notFoundHtml);
     console.log("✔ Created dist/404.html & public/404.html");
 
+    const routeSchemas = {
+      "/posts": { "@type": "Blog", name: "Posts - MD. Shinha Sarder" },
+      "/gallery": { "@type": "ImageGallery", name: "Gallery - MD. Shinha Sarder" },
+      "/biography": { "@type": "AboutPage", name: "Biography - MD. Shinha Sarder" },
+      "/books": { "@type": "CollectionPage", name: "Books - MD. Shinha Sarder" },
+      "/songs": { "@type": "CollectionPage", name: "Music - MD. Shinha Sarder" },
+      "/publications": { "@type": "CollectionPage", name: "Publications - MD. Shinha Sarder" },
+      "/skills": { "@type": "WebPage", name: "Skills - MD. Shinha Sarder" },
+      "/projects": { "@type": "CollectionPage", name: "Projects - MD. Shinha Sarder" },
+    };
+
+    const injectRouteSchemas = (html, page, canonical) => {
+      if (page.route === "/") return html;
+      const schemaBase = routeSchemas[page.route] || { "@type": "WebPage", name: page.title };
+      const pageSchema = {
+        "@context": "https://schema.org",
+        ...schemaBase,
+        url: canonical,
+        description: page.description,
+        author: { "@type": "Person", name: "MD. Shinha Sarder", url: `${SITE_URL}/biography` },
+        isAccessibleForFree: true,
+      };
+      const crumbName = page.title.replace(/\s*-\s*MD\. Shinha Sarder$/, "");
+      const breadcrumbSchema = {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}/` },
+          { "@type": "ListItem", position: 2, name: crumbName, item: canonical },
+        ],
+      };
+      const scripts =
+        `<script type="application/ld+json">${JSON.stringify(pageSchema).replace(/</g, "\\u003c")}</script>\n  ` +
+        `<script type="application/ld+json">${JSON.stringify(breadcrumbSchema).replace(/</g, "\\u003c")}</script>`;
+      return html.replace("</head>", `${scripts}\n  </head>`);
+    };
+
     for (const page of pageMetadata) {
       const canonical = `${SITE_URL}${page.route === "/" ? "/" : page.route}`;
       const sourceHtml = page.route === "/" ? indexContent : withoutHomepageProfileSchema(indexContent);
-      const html = withSeoMetadata(sourceHtml, {
-        ...page,
-        canonical,
-        image: `${SITE_URL}/profile.webp`,
-      });
+      const html = injectRouteSchemas(
+        withSeoMetadata(sourceHtml, {
+          ...page,
+          canonical,
+          image: `${SITE_URL}/profile.webp`,
+        }),
+        page,
+        canonical
+      );
       writeRouteHtml(distDir, page.route, html);
     }
 
@@ -166,14 +234,19 @@ try {
     for (const alias of routeAliases) {
       const page = pageMetadata.find((item) => item.route === alias.canonicalRoute);
       if (!page) continue;
+      const canonical = `${SITE_URL}${alias.canonicalRoute}`;
       writeRouteHtml(
         distDir,
         alias.route,
-        withSeoMetadata(withoutHomepageProfileSchema(indexContent), {
-          ...page,
-          canonical: `${SITE_URL}${alias.canonicalRoute}`,
-          image: `${SITE_URL}/profile.webp`,
-        })
+        injectRouteSchemas(
+          withSeoMetadata(withoutHomepageProfileSchema(indexContent), {
+            ...page,
+            canonical,
+            image: `${SITE_URL}/profile.webp`,
+          }),
+          page,
+          canonical
+        )
       );
     }
 
@@ -212,52 +285,146 @@ try {
       fs.writeFileSync(path.join(distPDir, pageName), customizedHtml);
       fs.writeFileSync(path.join(publicPDir, pageName), customizedHtml);
     }
-    console.log(`✔ Pre-rendered ${Object.keys(pageTitles).length} physical /p/*.html static files with custom SEO titles into dist/p/ & public/p/`);
 
-    // Generate static document heads for every published post. React still renders
-    // the page, while crawlers and link previews receive its metadata immediately.
+    // Also pre-render custom published pages from Supabase + pages-sync.json
+    const customPageMap = new Map();
+    const liveCustomPages = await fetchJson(
+      `${SUPABASE_URL}/rest/v1/pages?select=slug,title,content,cover_url,images,created_at,updated_at&status=eq.published&limit=200`,
+      { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}`, Accept: "application/json" }
+    );
+    if (Array.isArray(liveCustomPages)) {
+      for (const p of liveCustomPages) {
+        if (p?.slug) customPageMap.set(String(p.slug).toLowerCase().replace(/\.html?$/, ""), p);
+      }
+    }
+    const pagesSyncPath = path.join(publicDir, "pages-sync.json");
+    if (fs.existsSync(pagesSyncPath)) {
+      try {
+        const syncedPages = JSON.parse(fs.readFileSync(pagesSyncPath, "utf8"));
+        if (Array.isArray(syncedPages)) {
+          for (const p of syncedPages) {
+            if (!p?.slug || p.status === "draft") continue;
+            const key = String(p.slug).toLowerCase().replace(/\.html?$/, "");
+            if (!customPageMap.has(key)) customPageMap.set(key, p);
+          }
+        }
+      } catch {
+        // ignore pages-sync.json parse failure
+      }
+    }
+    let customRenderedCount = 0;
+    for (const [slugKey, page] of customPageMap.entries()) {
+      const fileName = `${slugKey}.html`;
+      if (Object.prototype.hasOwnProperty.call(pageTitles, fileName)) continue;
+      const pageTitleText = `${page.title || slugKey} - MD. Shinha Sarder`;
+      const description = plainText(page.content || page.title).slice(0, 160) || `${page.title || slugKey} by MD. Shinha Sarder.`;
+      const firstImg = page.cover_url || page.image || (Array.isArray(page.images) && page.images[0]) || `${SITE_URL}/profile.webp`;
+      const image = /^https?:\/\//i.test(firstImg)
+        ? firstImg
+        : `${SITE_URL}${firstImg.startsWith("/") ? firstImg : "/profile.webp"}`;
+      const canonical = `${SITE_URL}/p/${encodeURIComponent(slugKey)}.html`;
+      const pageHtml = withSeoMetadata(withoutHomepageProfileSchema(indexContent), {
+        title: pageTitleText,
+        description,
+        canonical,
+        image,
+      });
+      const webPageSchema = {
+        "@context": "https://schema.org",
+        "@type": "WebPage",
+        name: pageTitleText,
+        description,
+        url: canonical,
+        primaryImageOfPage: { "@type": "ImageObject", url: image, contentUrl: image },
+        author: { "@type": "Person", name: "MD. Shinha Sarder", url: `${SITE_URL}/biography` },
+      };
+      const outputPageHtml = pageHtml.replace(
+        "</head>",
+        `<script type="application/ld+json">${JSON.stringify(webPageSchema).replace(/</g, "\\u003c")}</script>\n  </head>`
+      );
+      fs.writeFileSync(path.join(distPDir, fileName), outputPageHtml);
+      fs.writeFileSync(path.join(publicPDir, fileName), outputPageHtml);
+      customRenderedCount += 1;
+    }
+    console.log(`✔ Pre-rendered ${Object.keys(pageTitles).length + customRenderedCount} physical /p/*.html static files with custom SEO titles into dist/p/ & public/p/`);
+
+    // Generate static document heads for every published post (live Supabase + posts-sync.json).
+    const postMap = new Map();
+    const livePosts = await fetchJson(
+      `${SUPABASE_URL}/rest/v1/posts?select=slug,title,excerpt,content,cover_url,seo_title,seo_description,published_at,created_at,updated_at&status=eq.published&order=published_at.desc&limit=1000`,
+      { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}`, Accept: "application/json" }
+    );
+    if (Array.isArray(livePosts)) {
+      for (const p of livePosts) {
+        if (p?.slug) postMap.set(String(p.slug).toLowerCase(), p);
+      }
+    }
+
     const postsPath = path.join(publicDir, "posts-sync.json");
     if (fs.existsSync(postsPath)) {
       const posts = JSON.parse(fs.readFileSync(postsPath, "utf8"));
       if (Array.isArray(posts)) {
-        let generatedPostPages = 0;
-        for (const post of posts) {
-          if (!post?.slug || post.status === "draft") continue;
-          const canonical = postCanonical(post);
-          const title = post.seo_title?.trim() || `${post.title || "Article"} | MD. Shinha Sarder`;
-          const description = plainText(post.seo_description || post.excerpt || post.content).slice(0, 160);
-          const image = /^https?:\/\//i.test(post.image || "")
-            ? post.image
-            : `${SITE_URL}${post.image?.startsWith("/") ? post.image : "/profile.webp"}`;
-          const articleHtml = withSeoMetadata(withoutHomepageProfileSchema(indexContent), {
-            title,
-            description,
-            canonical,
-            image,
-            type: "article",
-          });
-          const articleSchema = {
-            "@context": "https://schema.org",
-            "@type": "BlogPosting",
-            headline: post.title || title,
-            description,
-            image,
-            datePublished: post.published || post.published_at,
-            dateModified: post.updated || post.updated_at || post.published || post.published_at,
-            author: { "@type": "Person", name: "MD. Shinha Sarder", url: `${SITE_URL}/biography` },
-            mainEntityOfPage: { "@type": "WebPage", "@id": canonical },
-          };
-          const schemaScript = `<script type="application/ld+json">${JSON.stringify(articleSchema).replace(/</g, "\\u003c")}</script>`;
-          const outputHtml = articleHtml.replace("</head>", `${schemaScript}\n  </head>`);
-          const postPath = new URL(canonical).pathname;
-          const outputPath = path.join(distDir, `${postPath.replace(/^\/+/, "")}.html`);
-          fs.mkdirSync(path.dirname(outputPath), { recursive: true });
-          fs.writeFileSync(outputPath, outputHtml, "utf8");
-          generatedPostPages += 1;
+        for (const p of posts) {
+          if (!p?.slug || p.status === "draft" || p.status === "archived") continue;
+          const key = String(p.slug).toLowerCase();
+          if (!postMap.has(key)) postMap.set(key, p);
         }
-        console.log(`✔ Generated ${generatedPostPages} static SEO documents for published posts`);
       }
     }
+
+    let generatedPostPages = 0;
+    for (const post of postMap.values()) {
+      const canonical = postCanonical(post);
+      const title = post.seo_title?.trim() || `${post.title || "Article"} - MD. Shinha Sarder`;
+      const description = plainText(post.seo_description || post.excerpt || post.content).slice(0, 160);
+      const rawImg = post.cover_url || post.image || "";
+      const image = /^https?:\/\//i.test(rawImg)
+        ? rawImg
+        : `${SITE_URL}${rawImg.startsWith("/") ? rawImg : "/profile.webp"}`;
+      const articleHtml = withSeoMetadata(withoutHomepageProfileSchema(indexContent), {
+        title,
+        description,
+        canonical,
+        image,
+        type: "article",
+      });
+      const articleSchema = {
+        "@context": "https://schema.org",
+        "@type": "BlogPosting",
+        headline: (post.title || title).slice(0, 110),
+        description,
+        image: [{ "@type": "ImageObject", url: image, contentUrl: image, caption: post.title || title }],
+        datePublished: post.published || post.published_at || post.created_at,
+        dateModified: post.updated || post.updated_at || post.published || post.published_at || post.created_at,
+        author: { "@type": "Person", name: "MD. Shinha Sarder", url: `${SITE_URL}/biography` },
+        publisher: {
+          "@type": "Organization",
+          name: "MD. Shinha Sarder",
+          logo: { "@type": "ImageObject", url: `${SITE_URL}/images/site-logo.png` },
+        },
+        isAccessibleForFree: true,
+        mainEntityOfPage: { "@type": "WebPage", "@id": canonical },
+      };
+      const breadcrumbSchema = {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}/` },
+          { "@type": "ListItem", position: 2, name: "Blog", item: `${SITE_URL}/posts` },
+          { "@type": "ListItem", position: 3, name: post.title || title, item: canonical },
+        ],
+      };
+      const schemaScript =
+        `<script type="application/ld+json">${JSON.stringify(articleSchema).replace(/</g, "\\u003c")}</script>\n  ` +
+        `<script type="application/ld+json">${JSON.stringify(breadcrumbSchema).replace(/</g, "\\u003c")}</script>`;
+      const outputHtml = articleHtml.replace("</head>", `${schemaScript}\n  </head>`);
+      const postPath = new URL(canonical).pathname;
+      const outputPath = path.join(distDir, `${postPath.replace(/^\/+/, "")}.html`);
+      fs.mkdirSync(path.dirname(outputPath), { recursive: true });
+      fs.writeFileSync(outputPath, outputHtml, "utf8");
+      generatedPostPages += 1;
+    }
+    console.log(`✔ Generated ${generatedPostPages} static SEO documents for published posts`);
   }
 
   // 3. Generate SEO Sitemaps and Feeds (into both public/ and dist/)

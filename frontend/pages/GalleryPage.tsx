@@ -12,30 +12,24 @@ import {
   ZoomIn,
   Share2,
   Check,
-  ExternalLink,
-  Copy,
-  Download,
-  Image as ImageIcon,
-  Cloud,
-  Zap,
 } from "lucide-react";
-import { useEffect } from "react";
 import { usePosts, usePages } from "@/hooks/usePosts";
-import { DEFAULT_BOOKS as chaptraBooksData } from "@/hooks/useBooksData";
-import { DEFAULT_SONGS as songsData } from "@/hooks/useSongsData";
-import { handleUploadedImageError } from "@/lib/mediaUrl";
+import { handleUploadedImageError, resolveMediaUrl } from "@/lib/mediaUrl";
 import { toDomainImageUrl } from "@/lib/imageSeo";
-import { toCloudinaryImageUrl, CLOUDINARY_CONFIG } from "@/lib/cloudinary";
-import { resolveMediaUrl } from "@/lib/mediaUrl";
-import { getCachedAllPosts, getCachedAllPages, getStoredAdminPosts } from "@/lib/postSync";
-import { supabase } from "@/integrations/supabase/client";
+import {
+  getCachedAllPosts,
+  getCachedAllPages,
+  getStoredAdminPosts,
+  getStoredAdminPages,
+  getDeletedPostKeys,
+} from "@/lib/postSync";
 
 interface GalleryItem {
   id: string;
   src: string;
   canonicalUrl: string;
   title: string;
-  category: "Portraits" | "Posts Photos" | "Pages Photos" | "Site Media" | "Book Covers" | "Music & Media";
+  category: "Posts Photos" | "Pages Photos";
   caption: string;
   sourceUrl?: string;
 }
@@ -44,28 +38,11 @@ export const GalleryPage = () => {
   const { posts } = usePosts();
   const { pages } = usePages();
 
-  const [dbMedia, setDbMedia] = useState<{ id: string; name: string; url: string }[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<string>("All");
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [copied, setCopied] = useState(false);
-  const [copiedImgUrl, setCopiedImgUrl] = useState(false);
-  const [copiedCldUrl, setCopiedCldUrl] = useState(false);
 
-  // Load uploaded media from database
-  useEffect(() => {
-    void (async () => {
-      try {
-        const { data } = await supabase.from("media").select("id, name, url");
-        if (data && Array.isArray(data) && data.length > 0) {
-          setDbMedia(data);
-        }
-      } catch {
-        // non-blocking
-      }
-    })();
-  }, []);
-
-  // Automatically aggregate photos from ALL posts, ALL pages, all books, songs, portraits, and uploaded site media
+  // Aggregate ONLY photos featured in ALL published posts and ALL published pages
   const allGalleryItems = useMemo(() => {
     const seen = new Set<string>();
     const seenTokens = new Set<string>();
@@ -90,9 +67,10 @@ export const GalleryPage = () => {
       sourceUrl?: string
     ) => {
       if (!src || src.trim() === "") return;
+      if (/^(?:data|blob):/i.test(src.trim()) || /(?:blank|pixel|spacer)\.gif/i.test(src)) return;
       const cleanSrc = resolveMediaUrl(upgradeUrl(src.trim()));
       const token = extractToken(cleanSrc);
-      if (seen.has(cleanSrc) || seenTokens.has(token)) return;
+      if (!cleanSrc || seen.has(cleanSrc) || seenTokens.has(token)) return;
       seen.add(cleanSrc);
       seenTokens.add(token);
 
@@ -109,54 +87,18 @@ export const GalleryPage = () => {
       });
     };
 
-    // 1. Official Verified Portraits & Studio Assets
-    addPhoto(
-      "/profile.webp",
-      "Official Main Profile — MD. Shinha Sarder",
-      "Portraits",
-      "Official primary verified profile portrait of MD. Shinha Sarder."
-    );
-    addPhoto(
-      "/images/md-shinha-sarder-official-portrait.profile.png",
-      "Official Portrait — MD. Shinha Sarder",
-      "Portraits",
-      "Official verified portrait of MD. Shinha Sarder, Founder & CEO of IT Tech BD and Biostar TV World."
-    );
-    addPhoto(
-      "/images/site-logo.png",
-      "Official Brand Emblem & Site Logo",
-      "Site Media",
-      "Official brand insignia and profile emblem of MD. Shinha Sarder."
-    );
-    addPhoto(
-      "/images/md-shinha-sarder-official-portrait.profile.webp",
-      "Official Portrait (WebP) — MD. Shinha Sarder",
-      "Portraits",
-      "High-definition portrait photograph of MD. Shinha Sarder."
-    );
-    addPhoto(
-      "/images/md-shinha-sarder-author-researcher.hero-portrait.jpg",
-      "Editorial Portrait — ICT Author & Researcher",
-      "Portraits",
-      "Editorial portrait of MD. Shinha Sarder captured during academic monograph publishing."
-    );
-    addPhoto(
-      "/images/md-shinha-sarder-creative-tech-studio.hero-bg.jpg",
-      "Creative Technology Studio & Workspace",
-      "Portraits",
-      "Digital development studio and high-tech workspace of MD. Shinha Sarder."
-    );
-    addPhoto(
-      "/images/md-shinha-sarder-executive-founder.profile-photo.webp",
-      "Executive & Founder Portrait",
-      "Portraits",
-      "Executive portrait of MD. Shinha Sarder, leader of Biostar TV World and IT Tech BD."
-    );
+    const deletedKeys = getDeletedPostKeys();
+    const isPublishedActive = (entry: { id?: string; slug?: string; status?: string }) => {
+      if (entry.status === "draft") return false;
+      const s = (entry.slug || "").toLowerCase().trim();
+      const id = (entry.id || "").toLowerCase().trim();
+      return !(s && deletedKeys.has(s)) && !(id && deletedKeys.has(id));
+    };
 
-    // 2. Photos from ALL Blogger & Admin Posts (live hook + cached + admin stored)
+    // 1. Photos from ALL published Posts (live hook + admin + cached)
     const combinedPosts = [...posts];
-    const cachedPosts = getCachedAllPosts();
     const adminPosts = getStoredAdminPosts();
+    const cachedPosts = getCachedAllPosts();
     for (const p of [...adminPosts, ...cachedPosts]) {
       if (!combinedPosts.some((cp) => cp.slug === p.slug || cp.id === p.id)) {
         combinedPosts.push(p);
@@ -164,33 +106,29 @@ export const GalleryPage = () => {
     }
 
     for (const post of combinedPosts) {
+      if (!isPublishedActive(post)) continue;
       if (post.image) {
         addPhoto(
           post.image,
           post.title || "Blog Post Photo",
           "Posts Photos",
           `Cover photo from post: ${post.title}`,
-          post.slug ? `/posts/${post.slug}` : undefined
+          post.slug ? `/post/${post.slug}` : undefined
         );
       }
       if (post.content) {
-        // Extract <img> tags
         const reImg = /<img[^>]+src=["']([^"']+)["'][^>]*>/gi;
         let match;
         while ((match = reImg.exec(post.content)) !== null) {
-          const imgUrl = match[1];
-          if (imgUrl && !imgUrl.includes("blank.gif") && !imgUrl.includes("pixel.gif")) {
-            addPhoto(
-              imgUrl,
-              post.title ? `${post.title}` : "Post Photo",
-              "Posts Photos",
-              `Photo embedded in published post: ${post.title}`,
-              post.slug ? `/posts/${post.slug}` : undefined
-            );
-          }
+          addPhoto(
+            match[1],
+            post.title ? `${post.title}` : "Post Photo",
+            "Posts Photos",
+            `Photo embedded in published post: ${post.title}`,
+            post.slug ? `/post/${post.slug}` : undefined
+          );
         }
-        // Extract direct <a> image links
-        const reLink = /<a[^>]+href=["'](https?:\/\/[^"']*(?:blogger\.googleusercontent\.com\/img\/b\/[^"']+|\.(?:jpg|jpeg|png|webp)))["']/gi;
+        const reLink = /<a[^>]+href=["'](https?:\/\/[^"']*(?:blogger\.googleusercontent\.com\/img\/b\/[^"']+|\.(?:jpg|jpeg|png|webp))|\/images\/[^"']+)["']/gi;
         let lMatch;
         while ((lMatch = reLink.exec(post.content)) !== null) {
           addPhoto(
@@ -198,128 +136,81 @@ export const GalleryPage = () => {
             post.title ? `${post.title}` : "Post Photo",
             "Posts Photos",
             `High-resolution photo from post: ${post.title}`,
-            post.slug ? `/posts/${post.slug}` : undefined
+            post.slug ? `/post/${post.slug}` : undefined
           );
         }
       }
     }
 
-    // 3. Photos from ALL Blogger Pages (live hook + cached)
+    // 2. Photos from ALL published Pages (live hook + admin + cached)
     const combinedPages = [...pages];
+    const adminPages = getStoredAdminPages();
     const cachedPages = getCachedAllPages();
-    for (const pg of cachedPages) {
+    for (const pg of [...adminPages, ...cachedPages]) {
       if (!combinedPages.some((cpg) => cpg.slug === pg.slug || cpg.id === pg.id)) {
         combinedPages.push(pg);
       }
     }
 
     for (const page of combinedPages) {
+      if (!isPublishedActive(page)) continue;
+      const pageLabel = page.title && page.title !== "Untitled Page" ? page.title : "Page Photo";
+      const pageRoute = page.slug ? `/p/${page.slug}.html` : undefined;
       if (page.image) {
         addPhoto(
           page.image,
-          page.title || "Page Photo",
+          pageLabel,
           "Pages Photos",
-          `Image featured in page: ${page.title}`,
-          page.slug ? `/${page.slug}` : undefined
+          `Image featured in page: ${pageLabel}`,
+          pageRoute
         );
+      }
+      if (Array.isArray(page.images)) {
+        for (const extraImg of page.images) {
+          if (extraImg) {
+            addPhoto(
+              extraImg,
+              pageLabel,
+              "Pages Photos",
+              `Gallery image from page: ${pageLabel}`,
+              pageRoute
+            );
+          }
+        }
       }
       if (page.content) {
         const reImg = /<img[^>]+src=["']([^"']+)["'][^>]*>/gi;
         let match;
         while ((match = reImg.exec(page.content)) !== null) {
-          const imgUrl = match[1];
-          if (imgUrl && !imgUrl.includes("blank.gif") && !imgUrl.includes("pixel.gif")) {
-            addPhoto(
-              imgUrl,
-              page.title ? `${page.title}` : "Page Photo",
-              "Pages Photos",
-              `Photo embedded in published page: ${page.title}`,
-              page.slug ? `/${page.slug}` : undefined
-            );
-          }
+          addPhoto(
+            match[1],
+            pageLabel,
+            "Pages Photos",
+            `Photo embedded in published page: ${pageLabel}`,
+            pageRoute
+          );
         }
-        const reLink = /<a[^>]+href=["'](https?:\/\/[^"']*(?:blogger\.googleusercontent\.com\/img\/b\/[^"']+|\.(?:jpg|jpeg|png|webp)))["']/gi;
+        const reLink = /<a[^>]+href=["'](https?:\/\/[^"']*(?:blogger\.googleusercontent\.com\/img\/b\/[^"']+|\.(?:jpg|jpeg|png|webp))|\/images\/[^"']+)["']/gi;
         let lMatch;
         while ((lMatch = reLink.exec(page.content)) !== null) {
           addPhoto(
             lMatch[1],
-            page.title ? `${page.title}` : "Page Photo",
+            pageLabel,
             "Pages Photos",
-            `High-resolution photo from page: ${page.title}`,
-            page.slug ? `/${page.slug}` : undefined
+            `High-resolution photo from page: ${pageLabel}`,
+            pageRoute
           );
         }
       }
     }
 
-    // 4. Custom Database / Admin Uploaded Media
-    if (typeof window !== "undefined") {
-      try {
-        const rawItems = localStorage.getItem("shinha_media_items");
-        if (rawItems) {
-          const localList = JSON.parse(rawItems);
-          if (Array.isArray(localList)) {
-            for (const item of localList) {
-              if (item.url) {
-                addPhoto(
-                  item.localUrl || item.url,
-                  item.name || "Uploaded Photo",
-                  "Site Media",
-                  `Uploaded photo: ${item.name || "Asset"}`
-                );
-              }
-            }
-          }
-        }
-      } catch (_e) {
-        void _e;
-      }
-    }
-
-    for (const media of dbMedia) {
-      if (media.url) {
-        addPhoto(
-          media.url,
-          media.name || "Site Media Asset",
-          "Site Media",
-          `Uploaded site media: ${media.name || "Asset"}`
-        );
-      }
-    }
-
-    // 5. All 20 Book Covers from Chaptra & Google Books
-    chaptraBooksData.forEach((b) => {
-      addPhoto(
-        b.cover,
-        `${b.title} (Book Cover)`,
-        "Book Covers",
-        b.description,
-        b.chaptraUrl
-      );
-    });
-
-    // 6. All 15 Songs & Media Artworks from Deezer
-    songsData.forEach((s) => {
-      addPhoto(
-        s.cover,
-        `${s.title} (Track Art)`,
-        "Music & Media",
-        `Single release cover for "${s.title}" (${s.year}, ${s.genre}) on Deezer.`,
-        s.deezerUrl
-      );
-    });
-
     return items;
-  }, [posts, pages, dbMedia]);
+  }, [posts, pages]);
 
   const categories: (GalleryItem["category"] | "All")[] = [
     "All",
-    "Portraits",
     "Posts Photos",
     "Pages Photos",
-    "Site Media",
-    "Book Covers",
-    "Music & Media",
   ];
 
   const filteredItems = useMemo(() => {
@@ -329,7 +220,6 @@ export const GalleryPage = () => {
 
   const openLightbox = (index: number) => {
     setLightboxIndex(index);
-    setCopiedImgUrl(false);
   };
 
   const closeLightbox = () => {
@@ -339,7 +229,6 @@ export const GalleryPage = () => {
   const nextLightbox = () => {
     if (lightboxIndex !== null) {
       setLightboxIndex((lightboxIndex + 1) % filteredItems.length);
-      setCopiedImgUrl(false);
     }
   };
 
@@ -348,7 +237,6 @@ export const GalleryPage = () => {
       setLightboxIndex(
         (lightboxIndex - 1 + filteredItems.length) % filteredItems.length
       );
-      setCopiedImgUrl(false);
     }
   };
 
@@ -358,31 +246,65 @@ export const GalleryPage = () => {
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const copyImageUrl = (url: string) => {
-    navigator.clipboard.writeText(url);
-    setCopiedImgUrl(true);
-    setTimeout(() => setCopiedImgUrl(false), 2000);
-  };
-
-  const copyCldUrl = (url: string) => {
-    const cldUrl = toCloudinaryImageUrl(url);
-    navigator.clipboard.writeText(cldUrl);
-    setCopiedCldUrl(true);
-    setTimeout(() => setCopiedCldUrl(false), 2000);
-  };
-
   return (
     <div className="min-h-screen bg-white text-slate-900 dark:bg-black dark:text-slate-100 selection:bg-blue-500/30 selection:text-blue-200 transition-colors duration-300">
       <Helmet>
         <title>Gallery - MD. Shinha Sarder</title>
         <meta
           name="description"
-          content="Visual gallery and official photo media archive of MD. Shinha Sarder."
+          content="Official photo gallery featuring all images published across posts and pages by MD. Shinha Sarder."
         />
-        <meta property="og:title" content="Gallery - MD. Shinha Sarder" />
-        <meta property="og:image" content="https://mdshinhasarder.com/profile.webp" />
+        <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
         <link rel="canonical" href="https://mdshinhasarder.com/gallery" />
+        <meta property="og:type" content="website" />
+        <meta property="og:site_name" content="MD. Shinha Sarder" />
+        <meta property="og:locale" content="en_US" />
+        <meta property="og:title" content="Gallery - MD. Shinha Sarder" />
+        <meta
+          property="og:description"
+          content="Official photo gallery featuring all images published across posts and pages by MD. Shinha Sarder."
+        />
+        <meta property="og:image" content={allGalleryItems[0]?.canonicalUrl || "https://mdshinhasarder.com/profile.webp"} />
+        <meta property="og:image:alt" content="MD. Shinha Sarder Photo Gallery" />
         <meta property="og:url" content="https://mdshinhasarder.com/gallery" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:site" content="@mdshinhasarder" />
+        <meta name="twitter:creator" content="@mdshinhasarder" />
+        <meta name="twitter:title" content="Gallery - MD. Shinha Sarder" />
+        <meta
+          name="twitter:description"
+          content="Official photo gallery featuring all images published across posts and pages by MD. Shinha Sarder."
+        />
+        <meta name="twitter:image" content={allGalleryItems[0]?.canonicalUrl || "https://mdshinhasarder.com/profile.webp"} />
+        <script type="application/ld+json">
+          {JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "ImageGallery",
+            name: "Gallery - MD. Shinha Sarder",
+            url: "https://mdshinhasarder.com/gallery",
+            description: "Official photo gallery featuring all images published across posts and pages by MD. Shinha Sarder.",
+            author: { "@type": "Person", name: "MD. Shinha Sarder", url: "https://mdshinhasarder.com/biography" },
+            associatedMedia: allGalleryItems.slice(0, 50).map((item) => ({
+              "@type": "ImageObject",
+              contentUrl: item.canonicalUrl,
+              url: item.canonicalUrl,
+              name: item.title,
+              caption: item.caption,
+              author: { "@type": "Person", name: "MD. Shinha Sarder" },
+              acquireLicensePage: "https://mdshinhasarder.com/gallery",
+            })),
+          })}
+        </script>
+        <script type="application/ld+json">
+          {JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            itemListElement: [
+              { "@type": "ListItem", position: 1, name: "Home", item: "https://mdshinhasarder.com/" },
+              { "@type": "ListItem", position: 2, name: "Gallery", item: "https://mdshinhasarder.com/gallery" },
+            ],
+          })}
+        </script>
       </Helmet>
 
       <SiteBackground />
@@ -528,69 +450,6 @@ export const GalleryPage = () => {
                   <p className="text-xs text-neutral-300 mt-1 leading-relaxed">
                     {filteredItems[lightboxIndex].caption}
                   </p>
-
-                  {/* Canonical Image URL on connected domain & Cloudinary CDN */}
-                  <div className="mt-3 flex items-center justify-center gap-2 flex-wrap">
-                    {/* Domain Canonical URL */}
-                    <a
-                      href={filteredItems[lightboxIndex].canonicalUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-neutral-800 bg-neutral-900 hover:bg-neutral-800 text-[11px] font-mono text-neutral-300 hover:text-white transition-colors"
-                      title="Direct Image URL on connected domain"
-                    >
-                      <ImageIcon size={12} className="text-sky-400" />
-                      <span className="max-w-[200px] sm:max-w-xs truncate">
-                        {filteredItems[lightboxIndex].canonicalUrl.replace(/^https?:\/\//, "")}
-                      </span>
-                      <ExternalLink size={11} />
-                    </a>
-
-                    <button
-                      type="button"
-                      onClick={() => copyImageUrl(filteredItems[lightboxIndex].canonicalUrl)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-neutral-800 bg-neutral-900 hover:bg-neutral-800 text-[11px] font-medium text-neutral-300 hover:text-white transition-colors"
-                      title="Copy connected domain image URL"
-                    >
-                      {copiedImgUrl ? <Check size={12} className="text-emerald-400" /> : <Copy size={12} />}
-                      <span>{copiedImgUrl ? "Domain Copied!" : "Domain Link"}</span>
-                    </button>
-
-                    {/* Cloudinary CDN URL */}
-                    <a
-                      href={toCloudinaryImageUrl(filteredItems[lightboxIndex].canonicalUrl)}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-blue-900/40 bg-blue-950/40 hover:bg-blue-900/60 text-[11px] font-mono text-blue-300 hover:text-white transition-colors"
-                      title="Optimized Cloudinary Delivery URL (f_auto, q_auto)"
-                    >
-                      <Cloud size={12} className="text-cyan-400" />
-                      <span>Cloudinary CDN</span>
-                      <ExternalLink size={11} />
-                    </a>
-
-                    <button
-                      type="button"
-                      onClick={() => copyCldUrl(filteredItems[lightboxIndex].canonicalUrl)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-blue-900/40 bg-blue-950/40 hover:bg-blue-900/60 text-[11px] font-medium text-blue-300 hover:text-white transition-colors"
-                      title="Copy auto-optimized Cloudinary CDN URL"
-                    >
-                      {copiedCldUrl ? <Check size={12} className="text-emerald-400" /> : <Copy size={12} />}
-                      <span>{copiedCldUrl ? "Cloudinary Copied!" : "Copy Cloudinary"}</span>
-                    </button>
-
-                    {filteredItems[lightboxIndex].sourceUrl && (
-                      <a
-                        href={filteredItems[lightboxIndex].sourceUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-neutral-800 bg-neutral-900 hover:bg-neutral-800 text-[11px] font-medium text-sky-400 hover:text-sky-300 transition-colors"
-                      >
-                        <span>View Source</span>
-                        <ExternalLink size={12} />
-                      </a>
-                    )}
-                  </div>
                 </div>
               </div>
             </div>

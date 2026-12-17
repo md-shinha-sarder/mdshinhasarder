@@ -7,7 +7,8 @@
     "node": ">=22.19.0"
   },
   "scripts": {
-    "dev": "npm run build && wrangler pages dev dist/client --live-reload --port 8788",
+    "dev": "vite --host 0.0.0.0 --port 3000",
+    "dev:cf": "npm run build && wrangler pages dev dist/client --live-reload --port 8788",
     "dev:vite": "vite --host 0.0.0.0 --port 3000",
     "build": "node backend/scripts/build.js",
     "build:vite": "vite build",
