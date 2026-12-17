@@ -2,22 +2,22 @@
   {
     "slug": "fb_img_1761986748594-wpmm.jpg",
     "publicId": "fb_img_1761986748594-wpmm",
-    "cloudinaryUrl": "https://hpnndbmyibbgrlskskyt.supabase.co/storage/v1/object/public/media/fb_img_1761986748594-wpmm.jpg",
+    "storageUrl": "https://hpnndbmyibbgrlskskyt.supabase.co/storage/v1/object/public/media/fb_img_1761986748594-wpmm.jpg",
     "domainUrl": "https://mdshinhasarder.com/images/fb_img_1761986748594-wpmm.jpg",
     "name": "FB_IMG_1761986748594.jpg"
   },
   {
     "slug": "img_20251123_111540_813-ngx4.jpg",
     "publicId": "img_20251123_111540_813-ngx4",
-    "cloudinaryUrl": "https://hpnndbmyibbgrlskskyt.supabase.co/storage/v1/object/public/media/img_20251123_111540_813-ngx4.jpg",
-    "domainUrl": "http://10.0.1.1:3000/images/img_20251123_111540_813-ngx4.jpg",
+    "storageUrl": "https://hpnndbmyibbgrlskskyt.supabase.co/storage/v1/object/public/media/img_20251123_111540_813-ngx4.jpg",
+    "domainUrl": "https://mdshinhasarder.com/images/img_20251123_111540_813-ngx4.jpg",
     "name": "IMG_20251123_111540_813.jpg"
   },
   {
     "slug": "shinha-entrepreneur-6ovy.webp",
     "publicId": "shinha-entrepreneur-6ovy",
-    "cloudinaryUrl": "https://hpnndbmyibbgrlskskyt.supabase.co/storage/v1/object/public/media/shinha-entrepreneur-6ovy.webp",
-    "domainUrl": "http://localhost:3000/images/shinha-entrepreneur-6ovy.webp",
+    "storageUrl": "https://hpnndbmyibbgrlskskyt.supabase.co/storage/v1/object/public/media/shinha-entrepreneur-6ovy.webp",
+    "domainUrl": "https://mdshinhasarder.com/images/shinha-entrepreneur-6ovy.webp",
     "name": "shinha Entrepreneur.webp"
   },
   {

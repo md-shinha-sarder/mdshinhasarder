@@ -291,7 +291,10 @@ export const GalleryPage = () => {
               name: item.title,
               caption: item.caption,
               author: { "@type": "Person", name: "MD. Shinha Sarder" },
-              acquireLicensePage: "https://mdshinhasarder.com/gallery",
+              creditText: "MD. Shinha Sarder",
+              copyrightNotice: "© 2026 MD. Shinha Sarder",
+              license: "https://mdshinhasarder.com/p/terms-and-conditions.html",
+              acquireLicensePage: "https://mdshinhasarder.com/p/terms-and-conditions.html",
             })),
           })}
         </script>

@@ -18,7 +18,6 @@ async function uploadFile(file: File): Promise<{ localPath: string; metadataErro
     publicId: uniqueSlug,
     localPath,
     domainUrl,
-    cdnUrl,
     persistedToDisk,
     persistedToCloud,
   } = uploaded;
@@ -35,7 +34,6 @@ async function uploadFile(file: File): Promise<{ localPath: string; metadataErro
       path: safe,
       mime_type: file.type,
       size_bytes: file.size,
-      cloudinary_url: cdnUrl,
       previewDataUrl: undefined,
       savedToDisk: persisted,
     };

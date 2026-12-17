@@ -1,9 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 
 /**
- * Cloudinary Integration for MD. Shinha Sarder
- * Cloud Name: borle8go
- * API Key: 936238538312159
+ * Connected-Domain Media Upload & Link Engine for MD. Shinha Sarder
  * Canonical Domain: https://mdshinhasarder.com
  */
 
@@ -33,17 +31,6 @@ export function toDomainImageLink(fileNameOrUrl: string, origin?: string): strin
   return `${base}/images/${fileOnly}`;
 }
 
-export const CLOUDINARY_CONFIG = {
-  cloudName:
-    (typeof import.meta !== "undefined" && (import.meta as any).env?.VITE_CLOUDINARY_CLOUD_NAME) ||
-    "borle8go",
-  apiKey:
-    (typeof import.meta !== "undefined" && (import.meta as any).env?.VITE_CLOUDINARY_API_KEY) ||
-    "936238538312159",
-  apiSecret: (typeof process !== "undefined" && process.env?.CLOUDINARY_API_SECRET) || "",
-  canonicalDomain: DEFAULT_SITE_ORIGIN,
-};
-
 export interface GeneratedImageLinks {
   fileName: string;
   websiteUrl: string;
@@ -51,10 +38,6 @@ export interface GeneratedImageLinks {
   domainMediaUrl: string;
   localhostUrl: string;
   localPath: string;
-  cloudinaryCdnUrl: string;
-  cloudinaryAutoUrl: string;
-  cloudinaryFetchUrl: string;
-  cldUrl: string;
   markdownTag: string;
   htmlTag: string;
 }
@@ -62,7 +45,6 @@ export interface GeneratedImageLinks {
 export function registerMediaInRegistry(item: {
   slug: string;
   publicId: string;
-  cloudinaryUrl: string;
   domainUrl?: string;
   name?: string;
 }) {
@@ -81,20 +63,22 @@ export function registerMediaInRegistry(item: {
       void _err;
     }
 
-    // Also register on local server if active
     try {
-      void supabase.auth.getSession().then(({ data }) => {
-        const accessToken = data.session?.access_token;
-        if (!accessToken) return;
-        return fetch("/api/register-media", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${accessToken}`,
-          },
-          body: JSON.stringify(item),
-        });
-      }).catch(() => {});
+      void supabase.auth
+        .getSession()
+        .then(({ data }) => {
+          const accessToken = data.session?.access_token;
+          if (!accessToken) return;
+          return fetch("/api/register-media", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${accessToken}`,
+            },
+            body: JSON.stringify(item),
+          });
+        })
+        .catch(() => {});
     } catch (_err) {
       void _err;
     }
@@ -131,21 +115,13 @@ export function generateAllImageLinks(
   const altTitle = title || publicId.replace(/[-_]/g, " ");
   const activeOrigin = (customOrigin || getActiveSiteOrigin()).replace(/\/+$/, "");
 
-  // Connected-domain Image Link under /images folder:
   const domainUrl = `${activeOrigin}/images/${fileName}`;
   const localPath = `/images/${fileName}`;
-  const cldUrl = `${activeOrigin}/cld/${publicId}`;
   const localhostUrl = `${activeOrigin}/images/${fileName}`;
 
-  const cloudinaryCdnUrl = `https://res.cloudinary.com/${CLOUDINARY_CONFIG.cloudName}/image/upload/${publicId}`;
-  const cloudinaryAutoUrl = `https://res.cloudinary.com/${CLOUDINARY_CONFIG.cloudName}/image/upload/f_auto,q_auto/${publicId}`;
-  const cloudinaryFetchUrl = `https://res.cloudinary.com/${CLOUDINARY_CONFIG.cloudName}/image/fetch/f_auto,q_auto/${domainUrl}`;
-
-  // Automatically record both publicId and fileName in the media registry
   registerMediaInRegistry({
     slug: fileName,
     publicId,
-    cloudinaryUrl: cloudinaryAutoUrl,
     domainUrl,
     name: altTitle,
   });
@@ -153,7 +129,6 @@ export function generateAllImageLinks(
     registerMediaInRegistry({
       slug: publicId,
       publicId,
-      cloudinaryUrl: cloudinaryAutoUrl,
       domainUrl,
       name: altTitle,
     });
@@ -166,140 +141,8 @@ export function generateAllImageLinks(
     domainMediaUrl: domainUrl,
     localhostUrl,
     localPath,
-    cloudinaryCdnUrl,
-    cloudinaryAutoUrl,
-    cloudinaryFetchUrl,
-    cldUrl,
     markdownTag: `![${altTitle}](${domainUrl})`,
     htmlTag: `<img src="${domainUrl}" alt="${altTitle}" loading="lazy" />`,
-  };
-}
-
-async function computeSha1(str: string): Promise<string> {
-  if (typeof crypto !== "undefined" && crypto.subtle) {
-    const enc = new TextEncoder();
-    const hashBuf = await crypto.subtle.digest("SHA-1", enc.encode(str));
-    const hashArr = Array.from(new Uint8Array(hashBuf));
-    return hashArr.map((b) => b.toString(16).padStart(2, "0")).join("");
-  }
-  return "";
-}
-
-export interface CloudinaryUploadResult {
-  asset_id: string;
-  public_id: string;
-  version: number;
-  format: string;
-  width: number;
-  height: number;
-  bytes: number;
-  url: string;
-  secure_url: string;
-  domain_url: string;
-  media_redirect_url: string;
-  localhost_url: string;
-  cdn_optimized_url: string;
-  fetch_url: string;
-}
-
-export async function uploadImageToCloudinary(
-  file: File | Blob,
-  customPublicId?: string,
-  folder?: string,
-  skipServerSave = false
-): Promise<CloudinaryUploadResult> {
-  const timestamp = Math.floor(Date.now() / 1000);
-  const params: Record<string, string> = { timestamp: String(timestamp) };
-  if (folder) params.folder = folder;
-
-  let publicIdToUse = customPublicId;
-  if (!publicIdToUse && (file as File).name) {
-    const rawName = (file as File).name.replace(/\.[^/.]+$/, "").replace(/[^a-zA-Z0-9_-]/g, "-").toLowerCase();
-    if (rawName && rawName.length > 2) {
-      publicIdToUse = rawName;
-    }
-  }
-  if (publicIdToUse) params.public_id = publicIdToUse;
-
-  const sortedKeys = Object.keys(params).sort();
-  const strToSign = sortedKeys.map((k) => `${k}=${params[k]}`).join("&") + CLOUDINARY_CONFIG.apiSecret;
-  const signature = await computeSha1(strToSign);
-
-  const formData = new FormData();
-  formData.append("file", file);
-  formData.append("api_key", CLOUDINARY_CONFIG.apiKey);
-  formData.append("timestamp", String(timestamp));
-  if (folder) formData.append("folder", folder);
-  if (publicIdToUse) formData.append("public_id", publicIdToUse);
-  if (signature) formData.append("signature", signature);
-
-  const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CONFIG.cloudName}/image/upload`, {
-    method: "POST",
-    body: formData,
-  });
-
-  if (!res.ok) {
-    const errText = await res.text();
-    throw new Error(`Cloudinary upload failed (${res.status}): ${errText}`);
-  }
-
-  const data = await res.json();
-  const returnedPublicId = data.public_id || "image";
-  const cleanFilename = `${returnedPublicId.split("/").pop()}.${data.format || "webp"}`;
-
-  // Connected-domain Image Link under /images folder:
-  const currentOrigin = getActiveSiteOrigin();
-  const domain_url = `${currentOrigin}/images/${cleanFilename}`;
-  const media_redirect_url = domain_url;
-  const localhost_url = domain_url;
-
-  if (!skipServerSave) {
-    // Save directly to /public/images/ folder via server API
-    try {
-      if (typeof window !== "undefined" && file instanceof Blob && file.size <= 2_800_000) {
-        const reader = new FileReader();
-        reader.onload = () => {
-          const b64 = (reader.result || "").toString().split(";base64,").pop();
-          if (b64) {
-            fetch("/api/save-image", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ fileName: cleanFilename, base64: b64 }),
-            }).catch(() => {});
-          }
-        };
-        reader.readAsDataURL(file);
-      }
-    } catch (_e) {
-      void _e;
-    }
-  }
-  const cdn_optimized_url = `https://res.cloudinary.com/${CLOUDINARY_CONFIG.cloudName}/image/upload/f_auto,q_auto/${returnedPublicId}`;
-  const fetch_url = `https://res.cloudinary.com/${CLOUDINARY_CONFIG.cloudName}/image/fetch/f_auto,q_auto/${media_redirect_url}`;
-
-  // Register uploaded asset so domain redirect works seamlessly across server and client
-  registerMediaInRegistry({
-    slug: returnedPublicId,
-    publicId: returnedPublicId,
-    cloudinaryUrl: cdn_optimized_url,
-    domainUrl: media_redirect_url,
-    name: cleanFilename,
-  });
-  registerMediaInRegistry({
-    slug: cleanFilename,
-    publicId: returnedPublicId,
-    cloudinaryUrl: cdn_optimized_url,
-    domainUrl: media_redirect_url,
-    name: cleanFilename,
-  });
-
-  return {
-    ...data,
-    domain_url,
-    media_redirect_url,
-    localhost_url,
-    cdn_optimized_url,
-    fetch_url,
   };
 }
 
@@ -308,7 +151,6 @@ export interface DomainPhotoUploadOutcome {
   publicId: string;
   localPath: string;
   domainUrl: string;
-  cdnUrl: string;
   metadataError?: string;
   persistedToDisk: boolean;
   persistedToCloud: boolean;
@@ -338,7 +180,6 @@ export async function uploadPhotoToConnectedDomain(
   const safeFileName = uniqueFileName;
   const localPath = `/images/${safeFileName}`;
   const domainUrl = toDomainImageLink(safeFileName, origin);
-  const cdnUrl = domainUrl;
   let metadataError: string | undefined;
   try {
     const { error } = await supabase.from("media").insert({
@@ -356,7 +197,6 @@ export async function uploadPhotoToConnectedDomain(
   registerMediaInRegistry({
     slug: safeFileName,
     publicId: uniqueSlug,
-    cloudinaryUrl: domainUrl,
     domainUrl,
     name: file.name,
   });
@@ -366,142 +206,8 @@ export async function uploadPhotoToConnectedDomain(
     publicId: uniqueSlug,
     localPath,
     domainUrl,
-    cdnUrl,
     metadataError,
     persistedToDisk: false,
     persistedToCloud: true,
   };
 }
-
-export interface CloudinaryTransformOptions {
-  width?: number;
-  height?: number;
-  crop?: "fill" | "scale" | "fit" | "limit" | "thumb" | "auto";
-  quality?: "auto" | "auto:best" | "auto:good" | "auto:eco" | number;
-  format?: "auto" | "webp" | "avif" | "jpg" | "png";
-  gravity?: "auto" | "face" | "center";
-}
-
-/**
- * Builds standard Cloudinary transformation string
- */
-export function buildTransformString(options?: CloudinaryTransformOptions): string {
-  const parts: string[] = [];
-
-  const format = options?.format || "auto";
-  const quality = options?.quality || "auto";
-  parts.push(`f_${format}`, `q_${quality}`);
-
-  if (options?.crop) {
-    parts.push(`c_${options.crop}`);
-  }
-  if (options?.width) {
-    parts.push(`w_${options.width}`);
-  }
-  if (options?.height) {
-    parts.push(`h_${options.height}`);
-  }
-  if (options?.gravity) {
-    parts.push(`g_${options.gravity}`);
-  }
-
-  return parts.join(",");
-}
-
-/**
- * Returns a direct Cloudinary delivery URL for an uploaded public ID
- * Example: https://res.cloudinary.com/borle8go/image/upload/f_auto,q_auto/cld-sample-5
- */
-export function getCloudinaryUploadUrl(
-  publicId: string,
-  options?: CloudinaryTransformOptions
-): string {
-  const cleanId = publicId.replace(/^\/+/, "");
-  const transforms = buildTransformString(options);
-  return `https://res.cloudinary.com/${CLOUDINARY_CONFIG.cloudName}/image/upload/${transforms}/${cleanId}`;
-}
-
-/**
- * Returns an auto-optimizing Cloudinary fetch delivery URL for any remote or domain image
- * Example: https://res.cloudinary.com/borle8go/image/fetch/f_auto,q_auto/https://mdshinhasarder.com/images/...
- */
-export function getCloudinaryFetchUrl(
-  sourceUrl: string,
-  options?: CloudinaryTransformOptions
-): string {
-  if (!sourceUrl) return "";
-  let absoluteUrl = sourceUrl.trim();
-
-  // If relative path like /images/profile.webp, expand to connected domain
-  if (absoluteUrl.startsWith("/")) {
-    absoluteUrl = `${getActiveSiteOrigin()}${absoluteUrl}`;
-  }
-
-  // If already a Cloudinary fetch URL, return it
-  if (absoluteUrl.includes(`res.cloudinary.com/${CLOUDINARY_CONFIG.cloudName}/image/fetch/`)) {
-    return absoluteUrl;
-  }
-
-  const transforms = buildTransformString(options);
-  return `https://res.cloudinary.com/${CLOUDINARY_CONFIG.cloudName}/image/fetch/${transforms}/${encodeURI(absoluteUrl)}`;
-}
-
-/**
- * Transforms any image to an optimized Cloudinary URL while preserving canonical SEO domain mapping
- */
-export function toCloudinaryImageUrl(
-  src?: string | null,
-  options?: CloudinaryTransformOptions
-): string {
-  if (!src) return "";
-  const trimmed = src.trim();
-
-  // If public ID (doesn't start with http or /)
-  if (!trimmed.startsWith("http://") && !trimmed.startsWith("https://") && !trimmed.startsWith("/")) {
-    return getCloudinaryUploadUrl(trimmed, options);
-  }
-
-  // If it's already an upload URL on our cloud
-  if (trimmed.includes(`res.cloudinary.com/${CLOUDINARY_CONFIG.cloudName}/image/upload/`)) {
-    return trimmed;
-  }
-
-  // For domain URLs or remote images, use Cloudinary fetch proxy
-  return getCloudinaryFetchUrl(trimmed, options);
-}
-
-/**
- * Pre-defined canonical Cloudinary mappings for MD. Shinha Sarder website assets
- */
-export const CANONICAL_CLOUDINARY_ASSETS = {
-  profile: {
-    domainUrl: "https://mdshinhasarder.com/profile.webp",
-    localPath: "/images/md-shinha-sarder-official-portrait.profile.webp",
-    publicId: "md-shinha-sarder-official-portrait",
-    title: "MD. Shinha Sarder - Official Portrait",
-  },
-  heroPortrait: {
-    domainUrl: "https://mdshinhasarder.com/hero-portrait.jpg",
-    localPath: "/images/hero-portrait.jpg",
-    publicId: "md-shinha-sarder-author-researcher",
-    title: "MD. Shinha Sarder - Author & Researcher",
-  },
-  heroBg: {
-    domainUrl: "https://mdshinhasarder.com/hero-bg.jpg",
-    localPath: "/images/hero-bg.jpg",
-    publicId: "md-shinha-sarder-creative-tech-studio",
-    title: "Creative Tech Studio Background",
-  },
-  favicon: {
-    domainUrl: "https://mdshinhasarder.com/favicon.webp",
-    localPath: "/images/favicon.webp",
-    publicId: "md-shinha-sarder-brand-emblem",
-    title: "Brand Emblem Favicon",
-  },
-  sample5: {
-    domainUrl: "https://res.cloudinary.com/borle8go/image/upload/cld-sample-5",
-    localPath: "/images/md-shinha-sarder-official-portrait.profile.webp",
-    publicId: "cld-sample-5",
-    title: "Cloudinary Sample Asset 5",
-  },
-};

@@ -10,7 +10,6 @@ import {
   ShieldAlert,
   Check,
   HelpCircle,
-  Cloud,
   Search,
   ExternalLink,
   Maximize2,
@@ -141,7 +140,6 @@ interface MediaItem {
   path: string;
   mime_type: string | null;
   size_bytes: number | null;
-  cloudinary_url?: string;
   previewDataUrl?: string;
   savedToDisk?: boolean;
 }
@@ -176,7 +174,6 @@ const MediaAdmin = () => {
     url: string;
     title: string;
     domainUrl?: string;
-    cloudinaryUrl?: string;
     size?: string;
   } | null>(null);
 
@@ -301,7 +298,6 @@ const MediaAdmin = () => {
       path: cleanName,
       mime_type: "image/jpeg",
       size_bytes: null,
-      cloudinary_url: res.cdnUrl,
       previewDataUrl: res.previewDataUrl,
       savedToDisk: true,
     };
@@ -348,7 +344,6 @@ const MediaAdmin = () => {
           const {
             fileName: safeFileName,
             domainUrl: resolvedDomainUrl,
-            cdnUrl,
             persistedToDisk,
             persistedToCloud,
             metadataError,
@@ -362,7 +357,6 @@ const MediaAdmin = () => {
             path: safeFileName,
             mime_type: file.type || "image/jpeg",
             size_bytes: file.size,
-            cloudinary_url: cdnUrl,
             savedToDisk: persistedToDisk || persistedToCloud,
           };
 
@@ -471,8 +465,6 @@ const MediaAdmin = () => {
         fileName: disk.fileName,
         domainUrl,
         localPath: `/images/${disk.fileName}`,
-        cloudinaryUrl: `https://res.cloudinary.com/borle8go/image/upload/f_auto,q_auto/${publicId}`,
-        cloudinaryFetchUrl: `https://res.cloudinary.com/borle8go/image/fetch/f_auto,q_auto/${domainUrl}`,
       });
     }
     return Array.from(map.values());
@@ -564,7 +556,7 @@ const MediaAdmin = () => {
             <ImageIcon size={22} className="text-[#e37400]" />
             <span>Media Library</span>
             <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-[#e8f0fe] text-[#1a73e8] border border-[#d2e3fc] font-medium">
-              Domain + Cloudinary CDN
+              Connected Domain /images/
             </span>
           </h1>
           <p className="text-xs sm:text-sm text-[#5f6368] mt-0.5">
@@ -629,7 +621,7 @@ const MediaAdmin = () => {
             </Button>
           </div>
           <p className="text-xs text-[#5f6368]">
-            Cloudinary upload is active. Run this SQL script in your Supabase SQL Editor if you also sync backups into Supabase Storage.
+            Supabase Storage upload is active. Run this SQL script in your Supabase SQL Editor if you need to configure bucket policies.
           </p>
         </div>
       )}
@@ -881,12 +873,6 @@ const MediaAdmin = () => {
           >
             <Rss size={13} className="mr-1.5" /> Blogger ({bloggerImages.length})
           </TabsTrigger>
-          <TabsTrigger
-            value="cloudinary"
-            className="text-xs py-1.5 px-3 font-medium data-[state=active]:bg-[#feefe3] data-[state=active]:text-[#d93025]"
-          >
-            <Cloud size={13} className="mr-1.5" /> Cloudinary CDN
-          </TabsTrigger>
         </TabsList>
 
         {/* Tab 1: Domain Photos (/images) */}
@@ -938,7 +924,6 @@ const MediaAdmin = () => {
                       url: img.localPath,
                       title: img.title,
                       domainUrl: img.domainUrl,
-                      cloudinaryUrl: img.cloudinaryUrl,
                     })
                   }
                   className="relative aspect-square bg-[#f8f9fa] p-2 flex items-center justify-center cursor-pointer overflow-hidden"
@@ -1068,7 +1053,7 @@ const MediaAdmin = () => {
                         onError={(e) =>
                           handleUploadedImageError(
                             e.currentTarget,
-                            m.cloudinary_url || m.previewDataUrl || m.url
+                            m.previewDataUrl || m.url
                           )
                         }
                       />
@@ -1160,7 +1145,6 @@ const MediaAdmin = () => {
                         url: syncedFile ? `/images/${syncedFile}` : b.url,
                         title: b.title,
                         domainUrl: syncedDomainUrl || b.url,
-                        cloudinaryUrl: `https://res.cloudinary.com/borle8go/image/fetch/f_auto,q_auto/${b.url}`,
                       })
                     }
                     className="aspect-square bg-[#f8f9fa] p-2 flex items-center justify-center cursor-pointer"
@@ -1212,135 +1196,6 @@ const MediaAdmin = () => {
                 No Blogger photos found.
               </div>
             )}
-          </div>
-        </TabsContent>
-
-        {/* Tab 4: Cloudinary CDN */}
-        <TabsContent value="cloudinary" className="space-y-4">
-          <div className="rounded-xl border border-[#d2e3fc] bg-[#e8f0fe]/60 p-4 sm:p-5 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h3 className="font-semibold text-[#1a73e8] flex items-center gap-2">
-                  <Cloud size={18} /> Cloudinary Media Architecture
-                </h3>
-                <p className="text-xs text-[#5f6368] mt-0.5">
-                  High-speed media transformations with auto-format (f_auto) and auto-quality (q_auto).
-                </p>
-              </div>
-              <div className="flex items-center gap-2 text-xs font-mono bg-white border border-[#d2e3fc] px-3 py-1.5 rounded-lg text-[#1a73e8]">
-                <span className="w-2 h-2 rounded-full bg-[#1e8e3e] animate-pulse" />
-                <span>Cloud: <b>borle8go</b></span>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-              <div className="bg-white p-3 rounded-lg border border-[#dadce0] space-y-1">
-                <span className="text-[#5f6368]">API Key:</span>
-                <p className="font-mono text-[#202124] font-semibold">936238538312159</p>
-              </div>
-              <div className="bg-white p-3 rounded-lg border border-[#dadce0] space-y-1">
-                <span className="text-[#5f6368]">Connected Domain:</span>
-                <p className="font-mono text-[#202124] font-semibold truncate">{connectedOrigin}</p>
-              </div>
-              <div className="bg-white p-3 rounded-lg border border-[#dadce0] space-y-1">
-                <span className="text-[#5f6368]">Optimization Engine:</span>
-                <p className="font-mono text-[#137333] font-semibold">f_auto,q_auto,w_500,c_auto</p>
-              </div>
-            </div>
-          </div>
-
-          <div className="space-y-3">
-            <h4 className="text-sm font-semibold text-[#202124]">Core Canonical Assets &amp; Cloudinary Delivery Links</h4>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              <div className="bg-white border border-[#dadce0] rounded-xl p-4 flex flex-col justify-between space-y-3">
-                <div className="space-y-1">
-                  <div className="font-medium text-xs text-[#202124]">Featured Cloudinary Sample</div>
-                  <div className="font-mono text-[11px] text-[#5f6368] break-all">cld-sample-5</div>
-                </div>
-                <div className="aspect-square rounded-lg overflow-hidden bg-[#f8f9fa] border border-[#e8eaed] flex items-center justify-center p-2">
-                  <img
-                    src="https://res.cloudinary.com/borle8go/image/upload/f_auto,q_auto,w_400/cld-sample-5"
-                    alt="Sample 5"
-                    className="max-w-full max-h-full object-contain"
-                    onError={(e) => handleUploadedImageError(e.currentTarget, "cld-sample-5")}
-                  />
-                </div>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="w-full text-xs border-[#dadce0] text-[#3c4043]"
-                  onClick={() => copyText("https://res.cloudinary.com/borle8go/image/upload/f_auto,q_auto/cld-sample-5", "Cloudinary URL")}
-                >
-                  <Copy size={12} className="mr-1" /> Copy CDN URL
-                </Button>
-              </div>
-
-              <div className="bg-white border border-[#dadce0] rounded-xl p-4 flex flex-col justify-between space-y-3">
-                <div className="space-y-1">
-                  <div className="font-medium text-xs text-[#202124]">Official Profile Portrait</div>
-                  <div className="font-mono text-[11px] text-[#1a73e8] break-all">{`${connectedOrigin}/images/profile.webp`}</div>
-                </div>
-                <div className="aspect-square rounded-lg overflow-hidden bg-[#f8f9fa] border border-[#e8eaed] flex items-center justify-center p-2">
-                  <img src="/profile.webp" alt="Profile" className="max-w-full max-h-full object-contain" />
-                </div>
-                <div className="flex gap-2">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="flex-1 text-xs border-[#dadce0] text-[#3c4043]"
-                    onClick={() => copyText(`${connectedOrigin}/images/profile.webp`, "Domain Link")}
-                  >
-                    <Copy size={12} className="mr-1" /> Domain
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="flex-1 text-xs text-[#1a73e8] border-[#d2e3fc]"
-                    onClick={() =>
-                      copyText(
-                        `https://res.cloudinary.com/borle8go/image/fetch/f_auto,q_auto/${connectedOrigin}/images/profile.webp`,
-                        "Cloudinary Link"
-                      )
-                    }
-                  >
-                    <Cloud size={12} className="mr-1" /> CDN
-                  </Button>
-                </div>
-              </div>
-
-              <div className="bg-white border border-[#dadce0] rounded-xl p-4 flex flex-col justify-between space-y-3">
-                <div className="space-y-1">
-                  <div className="font-medium text-xs text-[#202124]">Official Site Logo &amp; Favicon</div>
-                  <div className="font-mono text-[11px] text-[#1a73e8] break-all">{`${connectedOrigin}/images/site-logo.png`}</div>
-                </div>
-                <div className="aspect-square rounded-lg overflow-hidden bg-[#f8f9fa] border border-[#e8eaed] flex items-center justify-center p-2">
-                  <img src="/site-logo.png" alt="Site Logo" className="w-32 h-32 object-contain" />
-                </div>
-                <div className="flex gap-2">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="flex-1 text-xs border-[#dadce0] text-[#3c4043]"
-                    onClick={() => copyText(`${connectedOrigin}/images/site-logo.png`, "Domain Link")}
-                  >
-                    <Copy size={12} className="mr-1" /> Domain
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="flex-1 text-xs text-[#1a73e8] border-[#d2e3fc]"
-                    onClick={() =>
-                      copyText(
-                        `https://res.cloudinary.com/borle8go/image/fetch/f_auto,q_auto/${connectedOrigin}/images/site-logo.png`,
-                        "Cloudinary Link"
-                      )
-                    }
-                  >
-                    <Cloud size={12} className="mr-1" /> CDN
-                  </Button>
-                </div>
-              </div>
-            </div>
           </div>
         </TabsContent>
       </Tabs>
@@ -1396,32 +1251,6 @@ const MediaAdmin = () => {
                       target="_blank"
                       rel="noreferrer"
                       className="p-1.5 text-[#5f6368] hover:text-[#1a73e8]"
-                    >
-                      <ExternalLink size={15} />
-                    </a>
-                  </div>
-                </div>
-              )}
-
-              {modalImage.cloudinaryUrl && (
-                <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
-                  <span className="text-xs text-[#137333] font-semibold shrink-0 sm:w-24">Cloudinary:</span>
-                  <code className="text-xs font-mono text-[#202124] truncate bg-[#f8f9fa] border border-[#e8eaed] px-2 py-1 rounded flex-1 min-w-0">
-                    {modalImage.cloudinaryUrl}
-                  </code>
-                  <div className="flex items-center gap-1 shrink-0">
-                    <Button
-                      size="sm"
-                      onClick={() => copyText(modalImage.cloudinaryUrl!, "Cloudinary Link")}
-                      className="bg-[#1e8e3e] hover:bg-[#137333] text-white text-xs h-7"
-                    >
-                      <Copy size={12} className="mr-1" /> Copy
-                    </Button>
-                    <a
-                      href={modalImage.cloudinaryUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="p-1.5 text-[#5f6368] hover:text-[#137333]"
                     >
                       <ExternalLink size={15} />
                     </a>

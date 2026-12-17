@@ -103,13 +103,11 @@ const AppRoutes = () => {
         <Route path="/post/:slug" element={<PostDetail />} />
         <Route path="/article/:slug" element={<PostDetail />} />
         <Route path="/:year/:month/:slug" element={<PostDetail />} />
-        {/* Domain Media & Cloudinary Redirect Routes */}
+        {/* Domain Media Routes */}
         <Route path="/media/:slug" element={<MediaRedirect />} />
         <Route path="/media/*" element={<MediaRedirect />} />
         <Route path="/images/:slug" element={<MediaRedirect />} />
         <Route path="/images/*" element={<MediaRedirect />} />
-        <Route path="/cld/:slug" element={<MediaRedirect />} />
-        <Route path="/cld/*" element={<MediaRedirect />} />
 
         <Route path="/auth" element={<Auth />} />
         <Route path="/admin" element={<AdminLayout />}>

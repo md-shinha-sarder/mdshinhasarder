@@ -26,7 +26,7 @@ const Index = () => {
           property="og:description"
           content="Explore articles, engineering publications, music releases, and creative tech monographs by MD. Shinha Sarder."
         />
-        <meta property="og:type" content="website" />
+        <meta property="og:type" content="profile" />
         <meta property="og:url" content="https://mdshinhasarder.com/" />
         <meta property="og:image" content="https://mdshinhasarder.com/profile.webp" />
         <meta property="og:image:alt" content="MD. Shinha Sarder Official Portrait" />

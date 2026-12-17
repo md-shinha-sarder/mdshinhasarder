@@ -1,10 +1,9 @@
 /**
  * Directory of all canonical domain images for MD. Shinha Sarder
  * Domain: https://mdshinhasarder.com
- * Cloudinary: https://res.cloudinary.com/borle8go/
  */
 
-import { CLOUDINARY_CONFIG, getActiveSiteOrigin } from "./cloudinary";
+import { getActiveSiteOrigin } from "./cloudinary";
 
 export interface DomainImageItem {
   id: string;
@@ -14,11 +13,7 @@ export interface DomainImageItem {
   fileName: string;
   domainUrl: string;
   localPath: string;
-  cloudinaryUrl: string;
-  cloudinaryFetchUrl: string;
 }
-
-const CLOUD_NAME = CLOUDINARY_CONFIG.cloudName || "borle8go";
 
 const CANONICAL_IMAGE_DEFS: Array<{
   id: string;
@@ -88,9 +83,6 @@ export function createDomainImageItem(
   const base = (origin || getActiveSiteOrigin()).replace(/\/+$/, "");
   const domainUrl = `${base}/images/${fileName}`;
   const localPath = `/images/${fileName}`;
-  const publicId = fileName.replace(/\.[^/.]+$/, "");
-  const cloudinaryUrl = `https://res.cloudinary.com/${CLOUD_NAME}/image/upload/f_auto,q_auto/${publicId}`;
-  const cloudinaryFetchUrl = `https://res.cloudinary.com/${CLOUD_NAME}/image/fetch/f_auto,q_auto/${domainUrl}`;
 
   return {
     id,
@@ -100,8 +92,6 @@ export function createDomainImageItem(
     fileName,
     domainUrl,
     localPath,
-    cloudinaryUrl,
-    cloudinaryFetchUrl,
   };
 }
 

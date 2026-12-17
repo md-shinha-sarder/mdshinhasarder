@@ -187,11 +187,21 @@ const PostDetailContent = () => {
     return matches.map((m) => (m.match(/([\w-]{11})$/) || [])[1]).filter(Boolean) as string[];
   }, [post?.content]);
 
-  // Collect every image URL in the post (featured + inline) safely
+  // Collect every image URL in the post (featured + inline) resolved to absolute domain URLs
   const allImages = useMemo(() => {
     if (!post) return [];
     const contentImages = [...((post.content || "").matchAll(/<img[^>]+src=["']([^"']+)["']/gi))].map((m) => m[1]);
-    return [post.image, ...contentImages].filter(Boolean) as string[];
+    const unique = new Set<string>();
+    for (const raw of [post.image, ...contentImages]) {
+      if (!raw) continue;
+      const resolved = toFullResolutionImageUrl(resolveMediaUrl(raw));
+      if (!resolved) continue;
+      const abs = /^https?:\/\//i.test(resolved)
+        ? resolved
+        : `https://mdshinhasarder.com${resolved.startsWith("/") ? resolved : `/${resolved}`}`;
+      unique.add(abs);
+    }
+    return Array.from(unique);
   }, [post]);
 
   // Ping search engines for new indexing once post is loaded
@@ -434,7 +444,6 @@ const PostDetailContent = () => {
                     height: 1200,
                   },
                 },
-                isPartOf: { "@type": "Product", productID: "CAowrcq9DA:openaccess" },
                 isAccessibleForFree: true,
                 keywords: postTags.join(", "),
               })}
@@ -501,8 +510,9 @@ const PostDetailContent = () => {
                   description: cleanDesc,
                   author: { "@type": "Person", name: "MD. Shinha Sarder" },
                   creditText: "MD. Shinha Sarder",
-                  license: canonical,
-                  acquireLicensePage: canonical,
+                  copyrightNotice: "© 2026 MD. Shinha Sarder",
+                  license: "https://mdshinhasarder.com/p/terms-and-conditions.html",
+                  acquireLicensePage: "https://mdshinhasarder.com/p/terms-and-conditions.html",
                 })}
               </script>
             ))}
@@ -601,7 +611,6 @@ const PostDetailContent = () => {
                         alt={buildAlt(post.title, postTags)}
                         loading="eager"
                         decoding="async"
-                        {...({ fetchpriority: "high" } as any)}
                         className="w-full max-w-full h-auto object-contain rounded-2xl group-hover:scale-[1.008] transition-transform duration-300"
                         onError={(e) => handleUploadedImageError(e.currentTarget, post.image)}
                       />

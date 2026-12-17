@@ -40,8 +40,8 @@ describe("uploadPhotoToConnectedDomain", () => {
       expect.any(File),
       { upsert: true, contentType: "image/png" }
     );
+    expect(result.localPath).toMatch(/^\/images\/portrait-[a-z0-9]+\.png$/);
     expect(result.domainUrl).toBe(`https://site.example.test${result.localPath}`);
-    expect(result.cdnUrl).toBe(result.domainUrl);
     expect(result.persistedToCloud).toBe(true);
     expect(supabaseMocks.insert).toHaveBeenCalledWith(
       expect.objectContaining({ url: result.domainUrl, path: result.fileName })

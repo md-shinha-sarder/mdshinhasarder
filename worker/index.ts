@@ -581,11 +581,10 @@ async function registerMedia(request: Request, env: WorkerEnv): Promise<Response
   const item = await readJson(request);
   const fileName = sanitizeFileName(String(item.slug || item.name || "media"));
   const domainUrl = `${siteUrl(env)}${filePath(fileName)}`;
-  const cloudinaryUrl = typeof item.cloudinaryUrl === "string" ? item.cloudinaryUrl : "";
   await upsertMediaRecord(env, accessToken, {
     name: String(item.name || fileName),
     path: fileName,
-    url: cloudinaryUrl.startsWith("https://") ? cloudinaryUrl : domainUrl,
+    url: domainUrl,
     mime_type: mimeTypeFor(fileName),
   });
   return jsonResponse({ success: true, count: 1, item });
@@ -1422,13 +1421,6 @@ export default {
         `${supabaseUrl(env)}/storage/v1/object/public/media/${objectPath}`,
         { method: request.method, headers: request.headers }
       ));
-    }
-    if (pathname.startsWith("/cld/")) {
-      const publicId = pathname.slice("/cld/".length).split("/").map(encodeURIComponent).join("/");
-      return Response.redirect(
-        `https://res.cloudinary.com/borle8go/image/upload/f_auto,q_auto/${publicId}`,
-        302
-      );
     }
 
     const assetResponse = await env.ASSETS.fetch(request);

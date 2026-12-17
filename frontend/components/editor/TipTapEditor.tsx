@@ -201,7 +201,7 @@ export const TipTapEditor: React.FC<TipTapEditorProps> = ({
     setUploadingImg(true);
     try {
       const uploaded = await uploadPhotoToConnectedDomain(file);
-      const { fileName, localPath, domainUrl, cdnUrl } = uploaded;
+      const { fileName, localPath, domainUrl } = uploaded;
       if (uploaded.metadataError) {
         toast.warning(`Photo uploaded, but its media-library record could not be saved: ${uploaded.metadataError}`);
       }
@@ -214,7 +214,6 @@ export const TipTapEditor: React.FC<TipTapEditorProps> = ({
           path: fileName,
           mime_type: file.type,
           size_bytes: file.size,
-          cloudinary_url: cdnUrl,
           savedToDisk: true,
         };
         const raw = localStorage.getItem("shinha_media_items");

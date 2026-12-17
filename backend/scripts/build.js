@@ -218,6 +218,7 @@ try {
           ...page,
           canonical,
           image: `${SITE_URL}/profile.webp`,
+          type: page.route === "/" ? "profile" : "website",
         }),
         page,
         canonical

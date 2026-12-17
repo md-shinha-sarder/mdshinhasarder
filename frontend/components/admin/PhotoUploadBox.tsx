@@ -11,7 +11,6 @@ export interface UploadResult {
   domainUrl: string;
   localUrl: string;
   htmlImgTag?: string;
-  cdnUrl?: string;
   previewDataUrl?: string;
 }
 
@@ -131,7 +130,6 @@ export function PhotoUploadBox({
         publicId: uniqueSlug,
         localPath: resolvedLocalPath,
         domainUrl: resolvedDomainUrl,
-        cdnUrl,
         persistedToDisk,
         persistedToCloud,
         metadataError,
@@ -140,7 +138,7 @@ export function PhotoUploadBox({
       const persistedRemotely = persistedToDisk || persistedToCloud;
       const finalPreviewSrc = persistedRemotely
         ? resolvedLocalPath
-        : previewBackup || cdnUrl || resolvedLocalPath;
+        : previewBackup || resolvedLocalPath;
 
       setUploadedPhoto({
         filename: uniqueFileName,
@@ -159,7 +157,6 @@ export function PhotoUploadBox({
           path: uniqueFileName,
           mime_type: file.type,
           size_bytes: file.size,
-          cloudinary_url: cdnUrl,
           previewDataUrl: !persistedRemotely && previewBackup ? previewBackup : undefined,
           savedToDisk: persistedRemotely,
           created_at: new Date().toISOString(),
@@ -180,7 +177,6 @@ export function PhotoUploadBox({
         domainUrl: resolvedDomainUrl,
         localUrl: resolvedLocalPath,
         htmlImgTag,
-        cdnUrl,
         previewDataUrl: !persistedRemotely ? previewBackup : undefined,
       };
 

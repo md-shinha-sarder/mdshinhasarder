@@ -126,7 +126,6 @@ export async function syncPublicImagesDomainLinks(customOrigin?: string): Promis
           publicId,
           name: link.title,
           domainUrl: link.domainUrl,
-          cloudinaryUrl: prev.cloudinaryUrl || `https://res.cloudinary.com/borle8go/image/upload/f_auto,q_auto/${publicId}`,
           ...(link.sourceUrl ? { sourceUrl: link.sourceUrl } : {}),
         });
       }

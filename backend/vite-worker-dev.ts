@@ -122,7 +122,6 @@ export function cloudflareWorkerDevPlugin(): Plugin {
           pathname.startsWith("/api/") ||
           pathname.startsWith("/images/") ||
           pathname.startsWith("/media/") ||
-          pathname.startsWith("/cld/") ||
           WORKER_ROUTES.has(pathname);
 
         if (!isWorkerPath) {

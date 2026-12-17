@@ -1,7 +1,7 @@
 // Universal Media URL Resolver for MD. Shinha Sarder's Website
 // Uses direct /images/ folder paths and connected-domain URLs without blob links.
 
-import { CLOUDINARY_CONFIG, getActiveSiteOrigin } from "./cloudinary";
+import { getActiveSiteOrigin } from "./cloudinary";
 
 const SUPABASE_PROJECT_URL = "https://hpnndbmyibbgrlskskyt.supabase.co";
 const STORAGE_PREFIX = `${SUPABASE_PROJECT_URL}/storage/v1/object/public/media`;
@@ -169,7 +169,7 @@ function isSiteDomainHost(hostname: string): boolean {
   );
 }
 
-function extractSitePath(url: string, prefix: "/images/" | "/media/" | "/cld/"): string | null {
+function extractSitePath(url: string, prefix: "/images/" | "/media/"): string | null {
   const clean = url.trim();
   if (clean.toLowerCase().startsWith(prefix)) {
     return clean.slice(prefix.length).split("?")[0] || null;
@@ -271,29 +271,22 @@ export function resolveMediaUrl(url?: string | null): string {
     return syncedFolderPath;
   }
 
-  // If already full Cloudinary URL
-  if (trimmed.includes("res.cloudinary.com")) {
-    return trimmed;
-  }
-
-  // Handle connected-domain or relative /media/ and /cld/ URLs
-  const rawSlug = extractSitePath(trimmed, "/media/") || extractSitePath(trimmed, "/cld/");
+  // Handle connected-domain or relative /media/ URLs
+  const rawSlug = extractSitePath(trimmed, "/media/");
   if (rawSlug) {
     const slug = decodeURIComponent(rawSlug).trim();
     const found = findUploadedRegistryEntry(slug);
     if (found) {
       if (found.localUrl && found.localUrl.startsWith("/images/")) return found.localUrl;
-      if (found.cloudinaryUrl) return found.cloudinaryUrl;
-      if (found.cloudinary_url) return found.cloudinary_url;
       if (found.previewDataUrl) return found.previewDataUrl;
+      if (found.path) return `/images/${found.path.split("/").pop()}`;
     }
 
-    if (slug.includes("/") && !slug.startsWith("cld-")) {
+    if (slug.includes("/")) {
       return `${STORAGE_PREFIX}/${slug}`;
     }
 
-    const publicId = slug.replace(/\.[^/.]+$/, "");
-    return `https://res.cloudinary.com/${CLOUDINARY_CONFIG.cloudName}/image/upload/f_auto,q_auto/${slug.includes(".") ? slug : publicId}`;
+    return slug.includes(".") ? `/images/${slug}` : `${STORAGE_PREFIX}/${slug}`;
   }
 
   return trimmed;
@@ -330,14 +323,14 @@ export function buildHtmlImgTag(
 
 /**
  * Returns a backup URL belonging STRICTLY to the same uploaded photo
- * (its previewDataUrl or Cloudinary CDN URL) if /images/<file> fails to load.
+ * (its sourceUrl or previewDataUrl) if /images/<file> fails to load.
  * Never returns another person's or unrelated photo.
  */
 export function getUploadedPhotoBackupUrl(url?: string | null): string {
   if (!url) return "";
   const entry = findUploadedRegistryEntry(url);
   if (!entry) return "";
-  return entry.cloudinary_url || entry.cloudinaryUrl || entry.sourceUrl || entry.previewDataUrl || "";
+  return entry.sourceUrl || entry.previewDataUrl || "";
 }
 
 /**
@@ -395,14 +388,6 @@ export function toWebsiteLink(url?: string | null, customOrigin?: string): strin
     return `${origin}/images/${imageFile}`;
   }
 
-  if (trimmed.includes("res.cloudinary.com")) {
-    const parts = trimmed.split("/").filter(Boolean);
-    const last = parts[parts.length - 1];
-    if (last) {
-      const publicId = last.replace(/\.[^/.]+$/, "");
-      return `${origin}/media/${publicId}`;
-    }
-  }
   if (trimmed.startsWith("/")) {
     return `${origin}${trimmed}`;
   }

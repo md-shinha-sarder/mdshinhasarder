@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import { useParams, useLocation, Link } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
-import { ExternalLink, Copy, Check, ArrowLeft, Loader2, Sparkles, Image as ImageIcon } from "lucide-react";
+import { ExternalLink, Copy, Check, ArrowLeft, Loader2, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { CLOUDINARY_CONFIG, getActiveSiteOrigin, toDomainImageLink } from "@/lib/cloudinary";
+import { getActiveSiteOrigin, toDomainImageLink } from "@/lib/cloudinary";
+
+const SUPABASE_MEDIA_BASE = "https://hpnndbmyibbgrlskskyt.supabase.co/storage/v1/object/public/media";
 
 export default function MediaRedirect() {
   const params = useParams();
@@ -18,29 +20,24 @@ export default function MediaRedirect() {
   useEffect(() => {
     if (!cleanSlug) return;
 
-    // Check localStorage registry first
     let resolvedUrl = "";
     try {
       const raw = localStorage.getItem("shinha_media_registry");
       if (raw) {
         const list = JSON.parse(raw);
         const item = list.find((x: any) => x.slug === cleanSlug || x.publicId === cleanSlug || x.name === cleanSlug);
-        if (item?.cloudinaryUrl) {
-          resolvedUrl = item.cloudinaryUrl;
+        if (item?.domainUrl && !item.domainUrl.endsWith(location.pathname)) {
+          resolvedUrl = item.domainUrl;
         }
       }
     } catch (_e) {
       void _e;
     }
 
-    // Fallback formula
     if (!resolvedUrl) {
-      if (cleanSlug.includes(".")) {
-        resolvedUrl = `/images/${cleanSlug}`;
-      } else {
-        const publicId = cleanSlug.replace(/\.[^/.]+$/, "");
-        resolvedUrl = `https://res.cloudinary.com/${CLOUDINARY_CONFIG.cloudName}/image/upload/f_auto,q_auto/${publicId}`;
-      }
+      resolvedUrl = cleanSlug.includes(".")
+        ? `${SUPABASE_MEDIA_BASE}/${cleanSlug}`
+        : `${getActiveSiteOrigin()}/images/${cleanSlug}`;
     }
 
     setTargetUrl(resolvedUrl);
@@ -50,7 +47,6 @@ export default function MediaRedirect() {
         : `${getActiveSiteOrigin()}/media/${cleanSlug}`
     );
 
-    // Automatically redirect after a short moment
     const timer = setTimeout(() => {
       if (resolvedUrl) {
         window.location.replace(resolvedUrl);
@@ -76,7 +72,7 @@ export default function MediaRedirect() {
       <div className="max-w-md w-full bg-slate-900/90 border border-blue-500/30 rounded-2xl p-6 sm:p-8 text-center shadow-2xl space-y-6">
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/30 text-blue-400 text-xs font-mono">
           <Sparkles size={14} />
-          <span>MD. Shinha Sarder CDN Router</span>
+          <span>MD. Shinha Sarder Media Router</span>
         </div>
 
         <div className="space-y-2">
@@ -97,20 +93,13 @@ export default function MediaRedirect() {
               src={targetUrl}
               alt={cleanSlug}
               className="max-h-40 max-w-full object-contain rounded-lg"
-              onError={(e) => {
-                // If direct publicId fails, try with .jpg
-                const img = e.currentTarget;
-                if (!img.src.endsWith(".jpg") && !img.src.endsWith(".webp") && !img.src.endsWith(".png")) {
-                  img.src = `${img.src}.jpg`;
-                }
-              }}
             />
           </div>
         )}
 
         <div className="space-y-2 text-xs">
           <p className="text-slate-400">
-            Delivering high-resolution image asset directly via CDN:
+            Delivering high-resolution image asset directly via connected domain:
           </p>
           <div className="flex gap-2">
             <Button
@@ -137,7 +126,7 @@ export default function MediaRedirect() {
             <ArrowLeft size={14} className="mr-1" /> Home
           </Link>
           <span className="font-mono text-[11px] text-slate-500">
-            Cloud: {CLOUDINARY_CONFIG.cloudName}
+            Domain Media Storage
           </span>
         </div>
       </div>

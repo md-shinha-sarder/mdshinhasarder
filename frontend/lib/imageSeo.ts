@@ -12,7 +12,7 @@ export function slugify(text?: string | null): string {
     .slice(0, 60);
 }
 
-import { toCloudinaryImageUrl, getCloudinaryFetchUrl, CLOUDINARY_CONFIG, getActiveSiteOrigin } from "./cloudinary";
+import { getActiveSiteOrigin } from "./cloudinary";
 import { resolveMediaUrl, toFolderImagePath } from "./mediaUrl";
 
 /**
@@ -62,8 +62,6 @@ export function toDomainImageUrl(
 
   return `${origin}/images/${cleanBase}.${ext}`;
 }
-
-export { toCloudinaryImageUrl, getCloudinaryFetchUrl, CLOUDINARY_CONFIG };
 
 
 export function buildAlt(title?: string | null, extra?: string | string[] | null): string {
